@@ -22,6 +22,7 @@ export const serverEnv = {
   geminiApiKey: () => process.env.GEMINI_API_KEY ?? "",
   geminiModel: () => process.env.GEMINI_MODEL ?? "",
   geminiTtsModel: () => process.env.GEMINI_TTS_MODEL ?? "",
+  geminiTtsFallbackModel: () => process.env.GEMINI_TTS_FALLBACK_MODEL ?? "",
   youtubeApiKey: () => process.env.YOUTUBE_API_KEY ?? "",
   pixabayApiKey: () => process.env.PIXABAY_API_KEY ?? "",
   youtubeOAuthClientId: () => process.env.YOUTUBE_OAUTH_CLIENT_ID ?? "",

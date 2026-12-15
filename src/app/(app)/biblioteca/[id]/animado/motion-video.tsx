@@ -4,9 +4,10 @@ import { useActionState, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowDown, ArrowUp, Clapperboard, Play, Plus, Sparkles, Trash2, Volume2, X } from "lucide-react";
 import { AiRequestFields } from "@/components/ai-assist";
-import { ResultNotice } from "@/components/forms";
+import { LocalTime, ResultNotice } from "@/components/forms";
 import { Button, Card, CardTitle, Hint, Input, Label, Notice, Select, Textarea } from "@/components/ui";
 import { createBrowserSupabase } from "@/lib/supabase/client";
+import { APPROX_FREE_VOICES_PER_MODEL } from "@/lib/voice-quota";
 import { DEFAULT_VOICE, VOICES, type VoiceId } from "@/lib/media/auto-recipe";
 import type { Fonts } from "@/lib/media/motion-draw";
 import {
@@ -65,22 +66,42 @@ function fakeVoiceScenes(texts: string[]) {
   });
 }
 
-async function fetchGeminiVoice(preset: VoicePresetId, lines: string[], signal?: AbortSignal) {
-  const res = await fetch("/api/voz", {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({ preset, lines }),
-    signal,
-  });
-  if (!res.ok) {
-    const body = (await res.json().catch(() => null)) as { error?: string } | null;
-    throw new Error(body?.error ?? `La voz no está disponible (${res.status}).`);
+type GeminiVoice = { samples: Float32Array<ArrayBuffer>; rate: number; cached: boolean; fallback: boolean };
+
+/**
+ * Pide la voz a /api/voz, salvo que ya esté guardada en este móvil (misma voz y mismo texto):
+ * así repetir el montaje o volver a «Escuchar» no gasta el límite diario de Google.
+ */
+async function fetchGeminiVoice(preset: VoicePresetId, lines: string[], signal?: AbortSignal): Promise<GeminiVoice> {
+  const { getCachedVoice, putCachedVoice, voiceCacheKey } = await import("@/lib/media/voice-cache");
+  const key = await voiceCacheKey(preset, lines).catch(() => null);
+  const hit = key ? await getCachedVoice(key) : null;
+  let pcmBuf: ArrayBuffer;
+  let rate: number;
+  let fallback = false;
+  if (hit) {
+    pcmBuf = hit.pcm;
+    rate = hit.rate;
+  } else {
+    const res = await fetch("/api/voz", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ preset, lines }),
+      signal,
+    });
+    if (!res.ok) {
+      const body = (await res.json().catch(() => null)) as { error?: string } | null;
+      throw new Error(body?.error ?? `La voz no está disponible (${res.status}).`);
+    }
+    rate = Number(res.headers.get("x-sample-rate") ?? 24_000);
+    fallback = res.headers.get("x-voice-fallback") === "1";
+    pcmBuf = await res.arrayBuffer();
+    if (key) await putCachedVoice(key, { pcm: pcmBuf, rate });
   }
-  const rate = Number(res.headers.get("x-sample-rate") ?? 24_000);
-  const pcm = new Int16Array(await res.arrayBuffer());
+  const pcm = new Int16Array(pcmBuf);
   const samples = new Float32Array(pcm.length);
   for (let i = 0; i < pcm.length; i++) samples[i] = pcm[i] / 32768;
-  return { samples, rate };
+  return { samples, rate, cached: Boolean(hit), fallback };
 }
 
 /** Campos editables de cada plantilla (texto, número o lista de líneas). */
@@ -208,6 +229,8 @@ export function MotionVideo({
   geminiVoice,
   fonts,
   fakePiper,
+  voicesToday: voicesTodayInitial,
+  voiceResetAt,
 }: {
   userId: string;
   contentItemId: string;
@@ -217,6 +240,9 @@ export function MotionVideo({
   geminiVoice: boolean;
   fonts: Fonts;
   fakePiper: boolean;
+  /** Voces de Gemini generadas hoy (día de Google: se reinicia a medianoche del Pacífico). */
+  voicesToday: number;
+  voiceResetAt: string;
 }) {
   const router = useRouter();
   const abortRef = useRef<AbortController | null>(null);
@@ -232,6 +258,13 @@ export function MotionVideo({
   const [status, setStatus] = useState<{ tone: StatusTone; text: string } | null>(null);
   const [result, setResult] = useState<Generated | null>(null);
   const [disclosed, setDisclosed] = useState(false);
+  const [voicesToday, setVoicesToday] = useState(voicesTodayInitial);
+  /** Cuenta la voz y devuelve un aviso si no gastó límite o si se usó la de reserva. */
+  const noteVoice = (v: GeminiVoice): string => {
+    if (v.cached) return "Voz reutilizada de este móvil: no gasta tu límite.";
+    setVoicesToday((n) => n + 1);
+    return v.fallback ? "Se usó la voz de reserva (la principal ya agotó su límite gratuito de hoy)." : "";
+  };
 
   const propose = async (prev: ActionResult<Storyboard>, formData: FormData) => {
     const res = await suggestStoryboard(prev, formData);
@@ -289,7 +322,10 @@ export function MotionVideo({
     setBusy("preview");
     setStatus(null);
     try {
-      const { samples, rate } = await fetchGeminiVoice(preset, [PREVIEW_LINE]);
+      const v = await fetchGeminiVoice(preset, [PREVIEW_LINE]);
+      const { samples, rate } = v;
+      const note = noteVoice(v);
+      if (note) setStatus({ tone: "info", text: note });
       const ctx = new AudioContext();
       const buf = ctx.createBuffer(1, samples.length, rate);
       buf.copyToChannel(samples, 0);
@@ -324,10 +360,12 @@ export function MotionVideo({
       let voiceRate: number;
       let timeline: { start: number; end: number }[];
       let voiceId: string;
+      let voiceNote = "";
 
       if (engine === "gemini") {
         setStatus({ tone: "info", text: `Generando la voz «${VOICE_PRESETS[preset].label}» (unos segundos)…` });
         const v = await fetchGeminiVoice(preset, texts, ctrl.signal);
+        voiceNote = noteVoice(v);
         voice = v.samples;
         voiceRate = v.rate;
         const dur = voice.length / voiceRate;
@@ -396,7 +434,7 @@ export function MotionVideo({
         throw new Error("El vídeo supera 50 MB (límite del plan gratuito). Usa menos escenas o textos más cortos.");
       }
       setResult({ ...out, url: URL.createObjectURL(out.blob), durationS: total, captions: motionCaptions(sb.scenes, timeline) });
-      setStatus({ tone: "ok", text: "Vídeo listo. Revísalo abajo antes de guardarlo." });
+      setStatus({ tone: "ok", text: `Vídeo listo. Revísalo abajo antes de guardarlo.${voiceNote ? ` ${voiceNote}` : ""}` });
     } catch (e) {
       if ((e as Error).name === "AbortError" || ctrl.signal.aborted) setStatus({ tone: "info", text: "Generación cancelada." });
       else
@@ -630,10 +668,19 @@ export function MotionVideo({
         )}
         <Hint>
           {engine === "gemini"
-            ? "La voz de Gemini es gratis con un límite diario de Google; cada vídeo y cada «Escuchar» cuentan en tu límite de IA. Solo se envía el texto, nunca tus vídeos."
+            ? "La voz de Gemini es gratis con un límite diario de Google. Si repites el mismo texto con la misma voz, se reutiliza la guardada en tu móvil y no gasta. Solo se envía el texto, nunca tus vídeos."
             : "La voz Piper se genera en tu móvil, sin límite. La primera vez descarga unos 60 MB."}{" "}
           La música y los efectos se crean en tu móvil y no tienen derechos de autor.
         </Hint>
+        {engine === "gemini" ? (
+          <p className="rounded-xl bg-surface-2 px-3 py-2 text-sm" data-testid="voice-counter">
+            🎙️ Voces de Gemini usadas hoy: <strong>{voicesToday}</strong>
+            <span className="block text-xs text-subtle">
+              Google da unas {APPROX_FREE_VOICES_PER_MODEL} al día con la voz principal y, cuando se acaban, la app usa
+              una voz de reserva con su propio límite (cifras aproximadas). Se reinicia el <LocalTime iso={voiceResetAt} />.
+            </span>
+          </p>
+        ) : null}
       </Card>
 
       <Card className="space-y-4">

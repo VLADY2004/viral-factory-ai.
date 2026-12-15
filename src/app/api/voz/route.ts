@@ -54,6 +54,7 @@ export async function POST(req: NextRequest) {
         "content-type": "application/octet-stream",
         "x-sample-rate": String(out.sampleRate),
         "x-voice-model": out.model,
+        "x-voice-fallback": out.fallback ? "1" : "0",
         "cache-control": "private, no-store",
       },
     });
