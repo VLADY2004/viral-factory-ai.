@@ -313,3 +313,17 @@ describe("Gemini (texto): tiempo de espera", () => {
     expect(f).toHaveBeenCalledTimes(2);
   });
 });
+
+describe("modo manual: JSON estropeado al copiar desde un chat", () => {
+  it("acepta corchetes escapados como Markdown (\\[ \\]) y comillas tipográficas", () => {
+    const pasted = String.raw`{ "tone": "fun", "voice": "divertido_h", "scenes": \[ { "say": "¿Cuál te parece más difícil? ¡Comenta!", "template": { "type": "choice", "question": "¿Cuál es más difícil?", "no": "Geometría", "yes": "Álgebra" }, "highlight": \["más difícil", "comenta"\] }, { "say": "Mira esto.", "template": { “type”: “hook”, “title”: “Tipos de matemáticas” }, "highlight": \[\] } \] }`;
+    const sb = parseAiOutput("storyboard", pasted);
+    expect(sb.scenes).toHaveLength(2);
+    expect(sb.scenes[0].highlight).toEqual(["más difícil", "comenta"]);
+  });
+
+  it("respeta los escapes válidos de JSON", () => {
+    const raw = String.raw`{"ideas":[{"title":"Comillas \"dentro\"","angle":"línea\nnueva","hook":"barra \\ ok"}]}`;
+    expect(parseAiOutput("ideas", raw).ideas[0].title).toBe('Comillas "dentro"');
+  });
+});

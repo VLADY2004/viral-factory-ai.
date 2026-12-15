@@ -61,7 +61,13 @@ export function parseAiOutput<T extends AiTask>(task: T, raw: string): AiOutput<
   try {
     data = JSON.parse(candidate);
   } catch {
-    throw new AiOutputError("La respuesta no es un JSON válido.");
+    try {
+      data = JSON.parse(repairPastedJson(candidate));
+    } catch {
+      throw new AiOutputError(
+        "La respuesta no es un JSON válido. Copia la respuesta completa con el botón «Copiar» del chat de IA (sin cambiar nada) y pégala aquí.",
+      );
+    }
   }
   const parsed = AI_TASKS[task].schema.safeParse(data);
   if (!parsed.success) {
@@ -72,6 +78,19 @@ export function parseAiOutput<T extends AiTask>(task: T, raw: string): AiOutput<
 }
 
 export class AiOutputError extends Error {}
+
+/**
+ * Arregla lo que suelen estropear los chats y los teclados al copiar JSON:
+ * - escapes de Markdown (`\[`, `\]`, `\_`, `\*`…), que no son válidos en JSON;
+ * - comillas tipográficas (“ ” „) que algunos teclados ponen en lugar de ".
+ * Los escapes válidos de JSON (\" \\ \/ \b \f \n \r \t \u) se respetan.
+ */
+export function repairPastedJson(raw: string): string {
+  return raw
+    .replace(/\\([^"\\/bfnrtu])/g, "$1")
+    .replace(/[\u201C\u201D\u201E\u201F]/g, '"')
+    .replace(/\u00A0/g, " ");
+}
 
 const SCHEMA_KEYS_TO_DROP = new Set([
   "$schema", "maxLength", "minLength", "maxItems", "minItems", "minimum", "maximum",
