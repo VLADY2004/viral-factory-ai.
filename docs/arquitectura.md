@@ -52,7 +52,8 @@ idea → guion → edición → control de calidad → lista
 | `profiles`, `settings` | Usuario, rol, modo gratuito, límites |
 | `trends`, `ideas` | Tendencias e ideas (fase 3) |
 | `content_items` | Pieza de contenido con su máquina de estados |
-| `asset_versions` | Versiones de vídeo **inmutables** con SHA-256 |
+| `asset_versions` | Versiones de vídeo **inmutables** con SHA-256, códecs medidos por el servidor, versión de origen y receta de edición |
+| `captions` | Subtítulos de una versión concreta (Whisper o manuales), inmutables |
 | `qc_reports` | Resultado del control de calidad por versión |
 | `social_accounts` | Cuentas (simuladas en fase 1; OAuth en fase 4, token en Vault) |
 | `provider_configs` | Estado de proveedores; trigger de modo gratuito |
@@ -70,6 +71,8 @@ El esquema completo está en `supabase/migrations/`.
 - **Next.js 16** (la versión estable actual) en lugar de 15. Usa Cache Components: las lecturas de sesión van dentro de `<Suspense>`, y `proxy.ts` sustituye a `middleware.ts`.
 - **Service worker escrito a mano** (`public/sw.js`) en lugar de Serwist. Es más simple, no depende de webpack y no guarda en caché ningún dato privado.
 - **Sin n8n** en la versión gratuita. La cola vive en Postgres y la procesan Vercel Cron o el botón «Procesar cola».
+- **Mediabunny (WebCodecs) en lugar de FFmpeg.wasm** para el editor (fase 2): usa el codificador del propio móvil, pesa mucho menos y su licencia (MPL-2.0) es más sencilla que la GPL de FFmpeg. También mide los vídeos en el servidor, sin binarios nativos.
+- **Whisper con Transformers.js** en un *worker*; el motor ONNX se sirve desde la app y no desde un CDN.
 - **Publicación con cuentas simuladas** en la fase 1. El adaptador de YouTube existe, pero rechaza publicar hasta la fase 4.
 
 ## Cola de trabajos

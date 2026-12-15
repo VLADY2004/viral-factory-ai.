@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Motor ONNX copiado de node_modules (no es código nuestro).
+    "public/vendor/**",
   ]),
 ]);
 

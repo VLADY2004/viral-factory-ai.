@@ -57,8 +57,10 @@ jobs:
           npm run seed
       - run: npm run build
       - run: npx playwright install --with-deps chromium
-      - name: E2E
+      - name: E2E (incluye la transcripción real con Whisper)
         run: npm run test:e2e
+        env:
+          E2E_WHISPER: "1"
       - name: Parar Supabase
         if: always()
         run: npm run db:stop

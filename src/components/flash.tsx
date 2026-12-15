@@ -7,6 +7,8 @@ const MESSAGES: Record<string, { tone: "ok" | "info"; text: string }> = {
   rechazado: { tone: "info", text: "Devuelto a borrador. Puedes corregirlo desde la Biblioteca." },
   publicado: { tone: "ok", text: "Publicado correctamente (simulado en la fase 1). Lo verás en el historial." },
   programado: { tone: "ok", text: "Programado. La cola lo publicará a la hora indicada." },
+  editado: { tone: "ok", text: "Versión editada guardada y control de calidad superado. Ya puedes pedir su aprobación." },
+  editado_qc: { tone: "info", text: "Versión editada guardada, pero no supera el control de calidad. Revisa el informe." },
 };
 
 export async function FlashNotice({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {

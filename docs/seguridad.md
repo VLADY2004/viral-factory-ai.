@@ -12,6 +12,10 @@
 | Sin publicaciones duplicadas | Índice único (versión, plataforma, cuenta) para publicaciones activas, `idempotency_key` y clave de trabajo `publish:<aprobación>` | pgTAP |
 | Versiones inmutables | Trigger que impide modificarlas y Storage sin política UPDATE | pgTAP |
 | El hash no lo decide el cliente | El servidor descarga lo subido y calcula el hash y el tamaño | E2E |
+| Los metadatos y el QC no los decide el cliente | El servidor mide formato, duración, resolución y códecs (`src/server/media/probe.ts`). Desde la fase 2 el cliente **no puede insertar** en `asset_versions` ni en `qc_reports`: solo `register_asset_version()` (exclusiva de `service_role`) los crea, junto con subtítulos y auditoría, en una transacción | pgTAP y E2E |
+| Subtítulos ligados a la versión exacta | Tabla `captions` (una por versión, inmutable). Al ir incrustados en el vídeo, corregirlos crea un archivo nuevo y obliga a aprobar otra vez | pgTAP y E2E |
+| El clip original no sale del dispositivo | Edición y transcripción en el navegador; «Compartir» lo guarda solo en IndexedDB (1 h). `/compartir/recibir` en el servidor solo redirige y no lee el archivo | E2E |
+| Sin CDN de terceros para Whisper | El motor ONNX se sirve desde la propia app; solo el modelo se descarga de Hugging Face | revisión |
 | Aislamiento entre usuarios | RLS en todas las tablas y Storage por carpeta `<id_usuario>/…` | pgTAP |
 | El rol anónimo no ve nada | `REVOKE ALL` sobre las tablas para `anon` | pgTAP |
 | Roles | `owner`, `admin`, `editor`, `reviewer` y `viewer`; solo `owner`, `admin` y `reviewer` aprueban; el usuario no puede cambiar su rol | pgTAP |
@@ -25,7 +29,8 @@
 
 ## Limitaciones conocidas (pendientes)
 
-- **Metadatos de vídeo declarados por el navegador.** La duración y las dimensiones del control de calidad las mide el navegador en la fase 1. El hash y el tamaño sí los calcula el servidor. En la fase 2 se medirán con FFmpeg.
+- **Versiones antiguas de la fase 1** conservan los metadatos medidos por el navegador (`metadata_source = 'client'`). Todas las nuevas se miden en el servidor.
+- **Medición en el servidor en memoria.** El servidor descarga el vídeo completo (máximo 50 MB) para medirlo y calcular el hash. Suficiente para el plan gratuito; con archivos mayores habría que hacerlo por tramos.
 - **Equipo.** El MVP es para una sola persona: tú creas y apruebas. La regla «no aprobar tu propio contenido» se añadirá si incorporas equipo.
 - **Registro abierto.** En producción conviene desactivar el registro (`enable_signup`) después de crear tu cuenta y activar la confirmación por correo.
 - **Borrar la cuenta.** Si hay publicaciones, falla a propósito (las claves foráneas `restrict` protegen el historial). Falta un flujo de baja.

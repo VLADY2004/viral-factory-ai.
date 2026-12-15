@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ChevronLeft } from "lucide-react";
+import { ChevronLeft, Download, Wand2 } from "lucide-react";
+import { FlashNotice } from "@/components/flash";
 import { ActionForm, LocalTime, SubmitButton } from "@/components/forms";
 import { QcList } from "@/components/qc-list";
-import { Badge, Card, CardTitle, EmptyState, Hint, Input, Label, Notice, Textarea } from "@/components/ui";
+import { Badge, ButtonLink, Card, CardTitle, EmptyState, Hint, Input, Label, Notice, Textarea } from "@/components/ui";
 import { requireUser } from "@/lib/supabase/server";
 import { shortHash } from "@/lib/utils";
 import { formatBytes, type QcCheck } from "@/server/domain/qc";
@@ -25,7 +26,7 @@ export const metadata: Metadata = { title: "Contenido" };
 
 const EDITABLE_TARGET = new Set(["draft", "awaiting_approval", "approved"]);
 
-export default async function ContenidoPage({ params }: PageProps<"/biblioteca/[id]">) {
+export default async function ContenidoPage({ params, searchParams }: PageProps<"/biblioteca/[id]">) {
   const { id } = await params;
   const { supabase, user } = await requireUser();
 
@@ -35,7 +36,7 @@ export default async function ContenidoPage({ params }: PageProps<"/biblioteca/[
   const [{ data: versions }, { data: targets }, { data: accounts }] = await Promise.all([
     supabase
       .from("asset_versions")
-      .select("*, qc_reports(checks, passed, created_at)")
+      .select("*, qc_reports(checks, passed, created_at), captions(id, source, edited)")
       .eq("content_item_id", id)
       .order("version", { ascending: false })
       .order("created_at", { referencedTable: "qc_reports", ascending: false }),
@@ -57,6 +58,7 @@ export default async function ContenidoPage({ params }: PageProps<"/biblioteca/[
 
   return (
     <div className="space-y-5">
+      <FlashNotice searchParams={searchParams} />
       <Link href="/biblioteca" className="inline-flex items-center gap-1 text-sm text-muted hover:text-fg">
         <ChevronLeft className="size-4" aria-hidden /> Biblioteca
       </Link>
@@ -89,10 +91,16 @@ export default async function ContenidoPage({ params }: PageProps<"/biblioteca/[
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
             <CardTitle>Versiones del vídeo</CardTitle>
           </div>
-          <VideoUpload userId={user.id} contentItemId={item.id} />
+          <div className="flex flex-wrap gap-2">
+            <ButtonLink href={`/biblioteca/${item.id}/editor`}>
+              <Wand2 className="size-4" aria-hidden /> Abrir editor
+            </ButtonLink>
+            <VideoUpload userId={user.id} contentItemId={item.id} />
+          </div>
           <Hint>
-            Vídeo vertical 9:16, máximo 50 MB. Cada subida crea una versión nueva e inmutable; las aprobaciones se
-            asocian a una versión concreta.
+            El editor recorta, encuadra a 9:16 y añade subtítulos en tu dispositivo. También puedes subir un vídeo
+            vertical ya terminado (máximo 50 MB). Cada versión es nueva e inmutable; las aprobaciones se asocian a una
+            versión concreta.
           </Hint>
           {!versions?.length ? (
             <div className="mt-4">
@@ -117,6 +125,8 @@ export default async function ContenidoPage({ params }: PageProps<"/biblioteca/[
                     <div className="min-w-0 space-y-2">
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="font-medium">Versión {v.version}</span>
+                        {v.source === "editor" ? <Badge tone="accent">Editada</Badge> : null}
+                        {v.captions ? <Badge>Subtítulos</Badge> : null}
                         {qc ? (
                           <Badge tone={qc.passed ? "ok" : "danger"}>{qc.passed ? "QC superado" : "QC no superado"}</Badge>
                         ) : (
@@ -131,6 +141,15 @@ export default async function ContenidoPage({ params }: PageProps<"/biblioteca/[
                         SHA-256 {shortHash(v.sha256, 16)}
                       </p>
                       {qc ? <QcList checks={qc.checks as unknown as QcCheck[]} /> : null}
+                      {v.captions ? (
+                        <a
+                          href={`/api/subtitulos/${v.id}`}
+                          className="inline-flex items-center gap-1 text-xs text-accent hover:underline"
+                        >
+                          <Download className="size-3" aria-hidden /> Subtítulos .srt
+                          {v.captions.source === "whisper" ? (v.captions.edited ? " (Whisper, corregidos)" : " (Whisper)") : " (manuales)"}
+                        </a>
+                      ) : null}
                     </div>
                   </li>
                 );

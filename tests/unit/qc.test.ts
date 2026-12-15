@@ -46,3 +46,20 @@ describe("control de calidad", () => {
     expect(severity({ width: 180, height: 320 }, "resolution")).toBe("error");
   });
 });
+
+describe("control de calidad: códecs medidos por el servidor", () => {
+  it("acepta H.264 con audio", () => {
+    const r = runQualityChecks({ ...base, videoCodec: "avc", audioCodec: "aac" });
+    expect(r.passed).toBe(true);
+  });
+  it("avisa si no hay audio y si el códec es poco compatible", () => {
+    expect(severity({ videoCodec: "avc", audioCodec: null }, "audio")).toBe("warning");
+    expect(severity({ videoCodec: "prores", audioCodec: "aac" }, "codec")).toBe("warning");
+  });
+  it("rechaza archivos sin pista de vídeo", () => {
+    expect(severity({ videoCodec: null, audioCodec: "aac" }, "codec")).toBe("error");
+  });
+  it("los datos antiguos sin códec no añaden comprobaciones", () => {
+    expect(runQualityChecks(base).checks.some((c) => c.id === "codec" || c.id === "audio")).toBe(false);
+  });
+});
