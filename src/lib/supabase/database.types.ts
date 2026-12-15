@@ -25,14 +25,14 @@ export type Database = {
           Tables: {
             "ai_usage": {
                   Row: {
-                    "created_at": string,"id": number,"operation": string,"owner_id": string,"provider": string,"tokens_in": number,"tokens_out": number
+                    "created_at": string,"id": number,"operation": string,"owner_id": string,"provider": string,"status": string,"tokens_in": number,"tokens_out": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"id"?: never,"operation": string,"owner_id"?: string,"provider": string,"tokens_in"?: number,"tokens_out"?: number
+                    "created_at"?: string,"id"?: never,"operation": string,"owner_id"?: string,"provider": string,"status"?: string,"tokens_in"?: number,"tokens_out"?: number
                   }
                   Update: {
-                    "created_at"?: string,"id"?: never,"operation"?: string,"owner_id"?: string,"provider"?: string,"tokens_in"?: number,"tokens_out"?: number
+                    "created_at"?: string,"id"?: never,"operation"?: string,"owner_id"?: string,"provider"?: string,"status"?: string,"tokens_in"?: number,"tokens_out"?: number
                   }
                   Relationships: [
                     
@@ -139,17 +139,23 @@ isOneToOne: false
                   ]
                 },"ideas": {
                   Row: {
-                    "angle": string | null,"created_at": string,"id": string,"owner_id": string,"status": string,"title": string,"trend_id": string | null
+                    "angle": string | null,"content_item_id": string | null,"created_at": string,"hook": string | null,"id": string,"owner_id": string,"source": string,"status": string,"title": string,"trend_id": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "angle"?: string | null,"created_at"?: string,"id"?: string,"owner_id"?: string,"status"?: string,"title": string,"trend_id"?: string | null
+                    "angle"?: string | null,"content_item_id"?: string | null,"created_at"?: string,"hook"?: string | null,"id"?: string,"owner_id"?: string,"source"?: string,"status"?: string,"title": string,"trend_id"?: string | null
                   }
                   Update: {
-                    "angle"?: string | null,"created_at"?: string,"id"?: string,"owner_id"?: string,"status"?: string,"title"?: string,"trend_id"?: string | null
+                    "angle"?: string | null,"content_item_id"?: string | null,"created_at"?: string,"hook"?: string | null,"id"?: string,"owner_id"?: string,"source"?: string,"status"?: string,"title"?: string,"trend_id"?: string | null
                   }
                   Relationships: [
                     {
+      foreignKeyName: "ideas_content_item_id_fkey"
+      columns: ["content_item_id"]
+isOneToOne: false
+      referencedRelation: "content_items"
+      referencedColumns: ["id"]
+    },{
       foreignKeyName: "ideas_trend_id_fkey"
       columns: ["trend_id"]
 isOneToOne: false
@@ -339,14 +345,14 @@ isOneToOne: false
                   ]
                 },"trends": {
                   Row: {
-                    "category": string | null,"external_id": string | null,"fetched_at": string,"id": string,"owner_id": string,"region": string,"source": string,"title": string,"views": number | null
+                    "category": string | null,"channel_title": string | null,"comments": number | null,"duration_s": number | null,"external_id": string | null,"fetched_at": string,"id": string,"likes": number | null,"owner_id": string,"published_at": string | null,"region": string,"source": string,"tags": (string)[],"thumbnail_url": string | null,"title": string,"views": number | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "category"?: string | null,"external_id"?: string | null,"fetched_at"?: string,"id"?: string,"owner_id"?: string,"region"?: string,"source": string,"title": string,"views"?: number | null
+                    "category"?: string | null,"channel_title"?: string | null,"comments"?: number | null,"duration_s"?: number | null,"external_id"?: string | null,"fetched_at"?: string,"id"?: string,"likes"?: number | null,"owner_id"?: string,"published_at"?: string | null,"region"?: string,"source": string,"tags"?: (string)[],"thumbnail_url"?: string | null,"title": string,"views"?: number | null
                   }
                   Update: {
-                    "category"?: string | null,"external_id"?: string | null,"fetched_at"?: string,"id"?: string,"owner_id"?: string,"region"?: string,"source"?: string,"title"?: string,"views"?: number | null
+                    "category"?: string | null,"channel_title"?: string | null,"comments"?: number | null,"duration_s"?: number | null,"external_id"?: string | null,"fetched_at"?: string,"id"?: string,"likes"?: number | null,"owner_id"?: string,"published_at"?: string | null,"region"?: string,"source"?: string,"tags"?: (string)[],"thumbnail_url"?: string | null,"title"?: string,"views"?: number | null
                   }
                   Relationships: [
                     
@@ -429,6 +435,9 @@ isOneToOne: false
 "fail_publication":
 { Args: { "p_error": string,"p_publication_id": string }; Returns: Json
                            },
+"finish_ai_call":
+{ Args: { "p_id": number,"p_ok": boolean,"p_tokens_in"?: number,"p_tokens_out"?: number }; Returns: undefined
+                           },
 "finish_job":
 { Args: { "p_job_id": string,"p_result"?: Json }; Returns: undefined
                            },
@@ -443,6 +452,9 @@ isOneToOne: false
                            },
 "register_asset_version":
 { Args: { "p_actor": string,"p_audio_codec": string,"p_caption"?: Json,"p_content_item_id": string,"p_duration_s": number,"p_edit_recipe": Json,"p_height": number,"p_mime_type": string,"p_parent_version_id": string,"p_qc_checks": Json,"p_qc_notes": string,"p_qc_passed": boolean,"p_sha256": string,"p_size_bytes": number,"p_source": string,"p_storage_path": string,"p_video_codec": string,"p_width": number }; Returns: Json
+                           },
+"reserve_ai_call":
+{ Args: { "p_operation": string,"p_provider": string }; Returns: number
                            },
 "reset_failed_target":
 { Args: { "p_target_id": string }; Returns: undefined
