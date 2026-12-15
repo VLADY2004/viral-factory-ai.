@@ -27,6 +27,16 @@ Para probar la app en local **no hace falta ninguna clave**. En la app desplegad
 4. Guárdala en Vercel como `YOUTUBE_API_KEY` (Secret).
 5. Si alguna vez se expone, en *Credenciales* abre la clave y pulsa **Regenerar clave**; después actualízala en Vercel.
 
+## Pixabay (vídeo automático)
+
+Pexels ha pausado las claves nuevas, así que usamos Pixabay, que también es gratis y sin tarjeta.
+
+1. Crea una cuenta en **pixabay.com/es/accounts/register/** (o entra con Google).
+2. Con la sesión iniciada, abre **pixabay.com/api/docs/**. En el apartado «Parameters», junto a `key`, aparece **tu clave** (números, un guion y letras).
+3. Guárdala en Vercel como `PIXABAY_API_KEY` (Secret).
+4. Límites: unas 100 búsquedas por minuto. La app solo busca cuando pulsas «Buscar».
+5. Condiciones: no se puede enlazar directamente a sus archivos (la app los descarga al móvil) y hay que mostrar de dónde vienen los resultados («Vídeos de Pixabay»).
+
 ## YouTube OAuth (fase 4, publicar en tu canal)
 
 1. En el mismo proyecto, configura la **pantalla de consentimiento OAuth**. Mientras esté en modo «prueba», añádete como usuario de prueba.

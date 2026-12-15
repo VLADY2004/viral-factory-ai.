@@ -25,10 +25,24 @@ export const copyOutputSchema = z.object({
     .transform((tags) => [...new Set(tags.map((t) => (t.startsWith("#") ? t : `#${t}`)))]),
 });
 
+export const scenesOutputSchema = z.object({
+  scenes: z
+    .array(
+      z.object({
+        text: text(400),
+        // Búsqueda para el banco de vídeos: en inglés, solo letras, números y espacios.
+        query: z.string().trim().min(2).max(60).regex(/^[\p{L}\p{N} ]+$/u, "Búsqueda no válida"),
+      }),
+    )
+    .min(2)
+    .max(8),
+});
+
 export const AI_TASKS = {
   ideas: { schema: ideasOutputSchema, label: "Ideas" },
   script: { schema: scriptOutputSchema, label: "Guion y hooks" },
   copy: { schema: copyOutputSchema, label: "Título, descripción y hashtags" },
+  scenes: { schema: scenesOutputSchema, label: "Escenas para el vídeo automático" },
 } as const;
 export type AiTask = keyof typeof AI_TASKS;
 export type AiOutput<T extends AiTask> = z.infer<(typeof AI_TASKS)[T]["schema"]>;

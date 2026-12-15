@@ -27,11 +27,32 @@ export function untrusted(value: string, max = 2000): string {
 export type IdeasInput = { topic: string; trends: { title: string; channel?: string | null; views?: number | null }[] };
 export type ScriptInput = { title: string; angle?: string | null; script?: string | null; seconds: number };
 export type CopyInput = { title: string; script?: string | null; hook?: string | null; platform: string };
+export type ScenesInput = { title: string; script: string; hook?: string | null };
 
 export function buildPrompt(task: "ideas", input: IdeasInput): Prompt;
 export function buildPrompt(task: "script", input: ScriptInput): Prompt;
 export function buildPrompt(task: "copy", input: CopyInput): Prompt;
-export function buildPrompt(task: AiTask, input: IdeasInput | ScriptInput | CopyInput): Prompt {
+export function buildPrompt(task: "scenes", input: ScenesInput): Prompt;
+export function buildPrompt(task: AiTask, input: IdeasInput | ScriptInput | CopyInput | ScenesInput): Prompt {
+  if (task === "scenes") {
+    const i = input as ScenesInput;
+    return {
+      system: BASE,
+      user: [
+        "Convierte el guion en entre 3 y 6 escenas para un vídeo vertical narrado por una voz en off.",
+        "text: lo que dice la voz en esa escena (frases completas del guion, sin indicaciones técnicas; empieza por el hook si lo hay; máx. 400 caracteres).",
+        "query: 2 a 4 palabras EN INGLÉS para buscar un vídeo de archivo que ilustre la escena (cosas visibles y genéricas: 'dark forest', 'old book pages', 'gold ring closeup'). Nunca nombres de personas, marcas, películas ni personajes con derechos.",
+        'Formato: {"scenes":[{"text":"…","query":"…"}]}',
+        "<datos>",
+        `Título: ${untrusted(i.title, 200)}`,
+        i.hook ? `Hook: ${untrusted(i.hook, 300)}` : "",
+        `Guion:\n${untrusted(i.script, 4000)}`,
+        "</datos>",
+      ]
+        .filter(Boolean)
+        .join("\n"),
+    };
+  }
   if (task === "ideas") {
     const i = input as IdeasInput;
     const trends = i.trends

@@ -48,3 +48,4 @@ supabase/.branches/
 /test-results/
 /playwright-report/
 /public/vendor/ort/
+/public/vendor/piper/

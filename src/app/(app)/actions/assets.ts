@@ -6,6 +6,7 @@ import { requireUser } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { captionSchema, normalizeSegments } from "@/lib/media/captions";
 import { editRecipeSchema } from "@/lib/media/edit-recipe";
+import { autoRecipeSchema } from "@/lib/media/auto-recipe";
 import { dbError, validationError, type ActionResult } from "@/server/actions-result";
 import { runQualityChecks } from "@/server/domain/qc";
 import { probeVideo } from "@/server/media/probe";
@@ -17,7 +18,8 @@ const schema = z.object({
   contentItemId: z.uuid(),
   storagePath: z.string().min(1).max(500),
   parentVersionId: z.uuid().nullable().optional(),
-  editRecipe: editRecipeSchema.nullable().optional(),
+  // Receta del editor (recorte de un clip) o del vídeo automático (escenas + voz sintética).
+  editRecipe: z.union([autoRecipeSchema, editRecipeSchema]).nullable().optional(),
   caption: captionSchema.nullable().optional(),
 });
 
@@ -91,7 +93,7 @@ export async function registerAssetVersion(
     p_height: probe.height as number,
     p_video_codec: probe.videoCodec as string,
     p_audio_codec: probe.audioCodec as string,
-    p_source: editRecipe ? "editor" : "upload",
+    p_source: !editRecipe ? "upload" : "kind" in editRecipe && editRecipe.kind === "auto" ? "auto" : "editor",
     // null explícito: si se omite, PostgREST no encuentra la función (busca por nombre de parámetros).
     p_parent_version_id: (parentVersionId ?? null) as string,
     p_edit_recipe: (editRecipe ?? null) as Json,

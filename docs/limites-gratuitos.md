@@ -9,6 +9,9 @@ Son valores orientativos: los planes gratuitos cambian, así que habrá que comp
 | YouTube Data API | 10 000 unidades diarias por proyecto; una subida consume buena parte | Tendencias: 1 unidad por consulta. Suficiente para unos pocos vídeos al día |
 | Gemini (nivel gratuito) | Límites por minuto y por día; posible uso de datos para mejorar el servicio | Límite diario propio aplicado en la base de datos (`reserve_ai_call`, configurable hasta 500); error claro si Google devuelve 429; modo manual como alternativa |
 | Hugging Face (modelo Whisper) | Descarga pública sin cuenta; el modelo pesa decenas de MB | Se descarga una vez por dispositivo y queda en caché. Modelo «Rápido» (tiny) para móviles modestos |
+| Pixabay API | ~100 peticiones por minuto; resultados cacheables 24 h | Solo se busca al pulsar «Buscar»; error claro si responde 429 |
+| Datos móviles (vídeos de Pixabay) | Cada escena descarga un clip de unos 5–20 MB | Se elige la versión más ligera que sirve para 9:16; mejor generar con Wi-Fi |
+| Voz Piper | La voz pesa ~63 MB; la generación usa CPU del móvil | Se descarga una vez y queda en caché; la duración total se limita a 180 s |
 | Procesado en el móvil | Memoria y batería del dispositivo | Máximo de duración configurable (180 s por defecto); el vídeo exportado no puede superar 50 MB |
 | GitHub Actions | Minutos gratuitos limitados en repos privados | La CI solo ejecuta pruebas, sin despliegues |
 
