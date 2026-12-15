@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight, CheckCircle2, ListTodo, Plus, Send, Sparkles } from "lucide-react";
+import { SuggestionCard } from "../radar/suggestion-card";
 import { Badge, ButtonLink, Card, CardTitle, EmptyState, PageHeader } from "@/components/ui";
 import { LocalTime } from "@/components/forms";
 import { requireUser } from "@/lib/supabase/server";
@@ -13,7 +14,7 @@ export default async function InicioPage() {
   const { supabase, user } = await requireUser();
 
   const count = (q: PromiseLike<{ count: number | null }>) => Promise.resolve(q).then((r) => r.count ?? 0);
-  const [profile, awaiting, approved, queued, published, items, activity] = await Promise.all([
+  const [profile, awaiting, approved, queued, published, items, activity, suggestions] = await Promise.all([
     supabase.from("profiles").select("display_name").eq("id", user.id).single(),
     count(supabase.from("publication_targets").select("*", { count: "exact", head: true }).eq("status", "awaiting_approval")),
     count(supabase.from("publication_targets").select("*", { count: "exact", head: true }).eq("status", "approved")),
@@ -25,6 +26,12 @@ export default async function InicioPage() {
       .select("id, action, entity, created_at")
       .order("created_at", { ascending: false })
       .limit(6),
+    supabase
+      .from("suggestions")
+      .select("id, title, hook, angle, why_now, own_take, format, tone, refs, origin, created_at")
+      .eq("status", "new")
+      .order("created_at", { ascending: false })
+      .limit(3),
   ]);
 
   const byStatus = new Map<string, number>();
@@ -71,6 +78,32 @@ export default async function InicioPage() {
           <ArrowRight className="size-4" aria-hidden />
         </Link>
       ) : null}
+
+      <section aria-labelledby="radar-home" className="space-y-3">
+        <div className="flex items-center justify-between gap-2">
+          <h2 id="radar-home" className="text-base font-semibold">
+            Vídeos sugeridos para hoy
+          </h2>
+          <Link href="/radar" className="text-sm text-accent">
+            Abrir radar
+          </Link>
+        </div>
+        {suggestions.data?.length ? (
+          <ul className="grid gap-3 lg:grid-cols-3">
+            {suggestions.data.map((s) => (
+              <SuggestionCard key={s.id} s={s} compact />
+            ))}
+          </ul>
+        ) : (
+          <EmptyState title="Sin sugerencias nuevas">
+            Abre el{" "}
+            <Link href="/radar" className="underline">
+              radar
+            </Link>{" "}
+            para ver qué vídeos te conviene hacer hoy según las tendencias.
+          </EmptyState>
+        )}
+      </section>
 
       <div className="grid gap-4 lg:grid-cols-2">
         <Card>

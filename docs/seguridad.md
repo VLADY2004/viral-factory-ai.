@@ -3,7 +3,7 @@
 | Garantía | Dónde se aplica | Prueba |
 |---|---|---|
 | Nada se publica sin aprobación humana explícita | `start_publication()` exige una aprobación `granted`; `publications.approval_id` es obligatorio y un trigger comprueba que esté consumida | pgTAP y E2E |
-| La aprobación cubre el archivo, el título, el caption, las etiquetas, la plataforma, la cuenta, la privacidad y la fecha | `publication_fingerprint()`: SHA-256 de todos esos datos | pgTAP |
+| La aprobación cubre el archivo, el título, el caption, las etiquetas, el comentario fijado, la plataforma, la cuenta, la privacidad y la fecha | `publication_fingerprint()`: SHA-256 de todos esos datos (con comentario vacío da la misma huella que la versión anterior, así que las aprobaciones existentes siguen valiendo) | pgTAP |
 | Cualquier cambio invalida la aprobación | Trigger `revoke_on_fingerprint_change` y vuelta a «pendiente» | pgTAP y E2E |
 | Se aprueba lo que se vio | `approve_publication(target, huella)` falla si la huella cambió entre ver y aprobar | pgTAP |
 | Casilla de confirmación obligatoria | `required` en el formulario y validación Zod en el servidor | E2E |
@@ -33,7 +33,9 @@
 | Licencias | Solo voces Piper con licencia que permite uso comercial (revisadas en su MODEL_CARD). El fonetizador espeak-ng es GPL-3.0 y se distribuye sin modificar, con enlace a su código fuente | revisión |
 | Proveedores simulados | `VFA_FAKE_PROVIDERS=1` solo funciona fuera de Vercel | Vitest |
 | Permisos de la API explícitos | Cada tabla concede de forma explícita lo que necesita cada rol (`20261217000200_explicit_grants.sql`). Los proyectos nuevos de Supabase en la nube no los conceden solos, y la base local se configura igual para que las pruebas lo detecten. `anon` no tiene ningún permiso y nadie puede hacer `TRUNCATE` desde la API | pgTAP |
-| Sin contraseñas sociales | Solo OAuth (fase 4); los tokens se guardarán en Supabase Vault (`token_secret_id`) | (fase 4) |
+| Sin contraseñas sociales | Publicación manual: cuentas «Publicas tú» sin tokens ni contraseñas; la persona sube el vídeo desde la app oficial. Si algún día se conecta una red por API, será con OAuth y tokens en Supabase Vault (`token_secret_id`) | pgTAP |
+| Publicación manual registrada | `register_manual_publication()`: aprobación vigente y no caducada, huella recalculada, enlace `https` del dominio exacto de la red (expresión regular anclada), no antes de la fecha aprobada (margen 15 min), cuenta manual; consume la aprobación una vez, índice único contra duplicados y auditoría `publication.manual_registered`. El kit solo muestra destinos aprobados y el archivo exacto aprobado (URL firmada 1 h) | pgTAP y E2E |
+| Radar | Tendencias de terceros como datos delimitados (`<datos>`); las sugerencias son borradores aislados por usuario (RLS); el ciclo diario solo corre para quien lo activa y gasta con `reserve_ai_call_for()` (solo `service_role`); la respuesta del cron no incluye ids de usuario | pgTAP y Vitest |
 | Cron protegido | `Authorization: Bearer <CRON_SECRET>` con comparación en tiempo constante; sin secreto, deniega | Vitest y E2E |
 | Clave secreta solo en el servidor | `src/lib/supabase/admin.ts` importa `server-only`; solo la usan el publicador, la cola y el alta de cuentas | revisión |
 | Seed seguro | Se niega a ejecutarse contra una URL que no sea `localhost` o `127.0.0.1` | revisión |

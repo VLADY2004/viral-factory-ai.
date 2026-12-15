@@ -83,13 +83,22 @@ export default async function AprobacionesPage({ searchParams }: { searchParams:
                       <dd>
                         {PLATFORM_LABEL[t.platform]}{" "}
                         {t.social_accounts?.status === "mock" ? <Badge tone="info">Simulada</Badge> : null}
+                        {t.social_accounts?.status === "manual" ? <Badge tone="accent">Publicas tú</Badge> : null}
                       </dd>
                       <dt className="text-muted">Cuenta</dt>
                       <dd>{t.social_accounts?.display_name}</dd>
                       <dt className="text-muted">Privacidad</dt>
                       <dd>{PRIVACY_LABEL[t.privacy]}</dd>
                       <dt className="text-muted">Fecha</dt>
-                      <dd>{t.scheduled_at ? <LocalTime iso={t.scheduled_at} /> : "Al pulsar «Publicar»"}</dd>
+                      <dd>
+                        {t.scheduled_at ? (
+                          <LocalTime iso={t.scheduled_at} />
+                        ) : t.social_accounts?.status === "manual" ? (
+                          "Cuando la subas tú"
+                        ) : (
+                          "Al pulsar «Publicar»"
+                        )}
+                      </dd>
                       <dt className="text-muted">Archivo</dt>
                       <dd>
                         Versión {v?.version} · {v?.width}×{v?.height} · {v?.duration_s} s ·{" "}
@@ -109,6 +118,12 @@ export default async function AprobacionesPage({ searchParams }: { searchParams:
                         {t.caption || <span className="text-subtle">(vacía)</span>}
                       </p>
                     </div>
+                    {t.pinned_comment ? (
+                      <div>
+                        <p className="mb-1 text-sm text-muted">Comentario para fijar</p>
+                        <p className="whitespace-pre-wrap rounded-xl bg-bg p-3 text-sm">{t.pinned_comment}</p>
+                      </div>
+                    ) : null}
 
                     <ActionForm action={approveTarget} className="space-y-3 rounded-xl border border-accent/30 bg-accent/5 p-3">
                       <input type="hidden" name="target_id" value={t.id} />
@@ -116,7 +131,7 @@ export default async function AprobacionesPage({ searchParams }: { searchParams:
                       <label className="flex items-start gap-3 text-sm">
                         <input type="checkbox" name="confirm" required className="mt-0.5 size-5 accent-[#d946ef]" />
                         <span>
-                          He visto el vídeo y revisado el título, la descripción, las etiquetas, la cuenta, la privacidad
+                          He visto el vídeo y revisado el título, la descripción, las etiquetas, el comentario, la cuenta, la privacidad
                           y la fecha. Autorizo publicar <strong>exactamente esto</strong>.
                         </span>
                       </label>

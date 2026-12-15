@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ChevronLeft, Clapperboard, Download, Sparkles, Wand2 } from "lucide-react";
+import { ChevronLeft, Clapperboard, Download, Send, Sparkles, Wand2 } from "lucide-react";
 import { FlashNotice } from "@/components/flash";
 import { ActionForm, LocalTime, SubmitButton } from "@/components/forms";
 import { QcList } from "@/components/qc-list";
@@ -45,7 +45,7 @@ export default async function ContenidoPage({ params, searchParams }: PageProps<
       .order("created_at", { referencedTable: "qc_reports", ascending: false }),
     supabase
       .from("publication_targets")
-      .select("*, social_accounts(display_name, platform)")
+      .select("*, social_accounts(display_name, platform, status)")
       .eq("content_item_id", id)
       .order("created_at", { ascending: false }),
     supabase.from("social_accounts").select("id, platform, display_name, status").order("created_at"),
@@ -217,6 +217,13 @@ export default async function ContenidoPage({ params, searchParams }: PageProps<
           Un destino es «esta versión, en esta cuenta, con este texto y en esta fecha». Es exactamente lo que se aprueba.
         </p>
 
+        {targets?.some((t) => ["approved", "published"].includes(t.status) && t.social_accounts?.status === "manual") ? (
+          <div className="mb-4">
+            <ButtonLink href={`/biblioteca/${item.id}/kit`}>
+              <Send className="size-4" aria-hidden /> Abrir kit para publicar
+            </ButtonLink>
+          </div>
+        ) : null}
         {targets?.length ? (
           <ul className="mb-6 space-y-3">
             {targets.map((t) => (

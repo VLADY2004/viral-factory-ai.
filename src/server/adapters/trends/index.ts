@@ -3,6 +3,7 @@ import { fakeProvidersEnabled } from "../fake";
 import { MockTrendsProvider } from "./mock";
 import { TrendsError, type TrendsProvider } from "./types";
 import { YouTubeTrendsProvider } from "./youtube";
+import { MockWikiTrendsProvider, WikipediaTrendsProvider, type WikiTrendsProvider } from "./wikipedia";
 
 export function getTrendsProvider(): TrendsProvider {
   if (fakeProvidersEnabled()) return new MockTrendsProvider();
@@ -21,3 +22,8 @@ export function trendsConfigured(): boolean {
 
 export * from "./types";
 export { parseIsoDuration } from "./youtube";
+
+export function getWikiTrendsProvider(): WikiTrendsProvider {
+  return fakeProvidersEnabled() ? new MockWikiTrendsProvider() : new WikipediaTrendsProvider();
+}
+export { mapWikiTop, type WikiArticle, type WikiTrendsProvider } from "./wikipedia";

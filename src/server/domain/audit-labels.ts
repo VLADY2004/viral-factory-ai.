@@ -5,6 +5,7 @@ const ACTION: Record<string, string> = {
   "approval.expired": "Aprobación caducada",
   "publication.started": "Publicación iniciada",
   "publication.published": "Publicado",
+  "publication.manual_registered": "Publicado por ti (enlace registrado)",
   "publication.failed": "Publicación fallida",
   "publication.blocked_duplicate": "Publicación duplicada bloqueada",
   "publication.blocked_fingerprint": "Publicación bloqueada: la huella no coincide",
@@ -29,7 +30,8 @@ export function auditLabel(action: string, entity: string): string {
 }
 
 export function auditTone(action: string): "ok" | "warn" | "danger" | "neutral" | "accent" {
-  if (action === "approval.granted" || action === "publication.published") return "ok";
+  if (action === "approval.granted" || action === "publication.published" || action === "publication.manual_registered")
+    return "ok";
   if (action.startsWith("publication.blocked") || action === "publication.failed") return "danger";
   if (action.includes("revoked") || action === "approval.expired") return "warn";
   if (action.startsWith("publication")) return "accent";

@@ -22,8 +22,10 @@ export function AiCopy({ itemId, prefix, autoAvailable }: { itemId: string; pref
   const use = () => {
     if (!proposal) return;
     fillField(`${prefix}-title`, proposal.title);
-    fillField(`${prefix}-caption`, `${proposal.description}\n\n${proposal.hashtags.join(" ")}`);
+    // Los hashtags van en «Etiquetas»: el kit los añade al final de la descripción en cada red.
+    fillField(`${prefix}-caption`, proposal.description);
     fillField(`${prefix}-tags`, proposal.hashtags.map((h) => h.replace(/^#/, "")).join(", "));
+    if (proposal.pinned_comment) fillField(`${prefix}-comment`, proposal.pinned_comment);
     document.getElementById(`${prefix}-title`)?.scrollIntoView({ behavior: "smooth", block: "center" });
   };
 
@@ -55,6 +57,7 @@ export function AiCopy({ itemId, prefix, autoAvailable }: { itemId: string; pref
           <p className="font-medium">{proposal.title}</p>
           <p className="whitespace-pre-wrap text-muted">{proposal.description}</p>
           <p className="text-accent">{proposal.hashtags.join(" ")}</p>
+          {proposal.pinned_comment ? <p className="text-muted">💬 {proposal.pinned_comment}</p> : null}
           <Button type="button" onClick={use}>
             Usar en el formulario
           </Button>

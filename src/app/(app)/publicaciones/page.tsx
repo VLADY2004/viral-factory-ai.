@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Send } from "lucide-react";
 import { ActionForm, LocalTime, SubmitButton } from "@/components/forms";
-import { Badge, Card, CardTitle, EmptyState, Notice, PageHeader } from "@/components/ui";
+import { Badge, ButtonLink, Card, CardTitle, EmptyState, Notice, PageHeader } from "@/components/ui";
 import { requireUser } from "@/lib/supabase/server";
 import { FlashNotice } from "@/components/flash";
 import { PLATFORM_LABEL, PRIVACY_LABEL } from "@/server/domain/workflow";
@@ -22,7 +22,7 @@ export default async function PublicacionesPage({ searchParams }: { searchParams
     supabase
       .from("publications")
       .select(
-        "id, status, platform, external_id, error, started_at, published_at, publication_targets(title, content_item_id), social_accounts(status), post_metrics(views, likes, comments, captured_at, is_mock)",
+        "id, status, platform, external_id, external_url, worker, error, started_at, published_at, publication_targets(title, content_item_id), social_accounts(status), post_metrics(views, likes, comments, captured_at, is_mock)",
       )
       .order("started_at", { ascending: false })
       .order("captured_at", { referencedTable: "post_metrics", ascending: false })
@@ -41,8 +41,8 @@ export default async function PublicacionesPage({ searchParams }: { searchParams
       <FlashNotice searchParams={searchParams} />
 
       <Notice tone="info">
-        Fase 1: las cuentas conectadas son <strong>simuladas</strong>. «Publicar» recorre todo el flujo real
-        (comprobación de aprobación, huella y hash del archivo) pero no envía nada a ninguna red social.
+        La app no publica en tu nombre: con las cuentas «Publicas tú» abres el <strong>kit</strong>, subes el vídeo
+        aprobado desde la app oficial y registras el enlace. Las cuentas simuladas solo sirven para probar el flujo.
       </Notice>
 
       <Card>
@@ -68,7 +68,11 @@ export default async function PublicacionesPage({ searchParams }: { searchParams
                     )}
                   </p>
                 </div>
-                {queuedTargets.has(t.id) ? (
+                {t.social_accounts?.status === "manual" ? (
+                  <ButtonLink href={`/biblioteca/${t.content_item_id}/kit`}>
+                    <Send className="size-4" aria-hidden /> Abrir kit
+                  </ButtonLink>
+                ) : queuedTargets.has(t.id) ? (
                   <Badge tone="info">En cola</Badge>
                 ) : (
                   <ActionForm action={requestPublish}>
@@ -109,6 +113,7 @@ export default async function PublicacionesPage({ searchParams }: { searchParams
                     </Link>
                     <span className="flex gap-2">
                       {p.social_accounts?.status === "mock" ? <Badge tone="info">Simulada</Badge> : null}
+                      {p.worker === "manual" ? <Badge tone="accent">Publicada por ti</Badge> : null}
                       <Badge tone={p.status === "published" ? "ok" : p.status === "failed" ? "danger" : "accent"}>
                         {p.status === "published" ? "Publicada" : p.status === "failed" ? "Fallida" : "Publicando"}
                       </Badge>
@@ -117,6 +122,15 @@ export default async function PublicacionesPage({ searchParams }: { searchParams
                   <p className="text-xs text-subtle">
                     {PLATFORM_LABEL[p.platform]} · <LocalTime iso={p.published_at ?? p.started_at} />
                     {p.external_id ? <> · id {p.external_id}</> : null}
+                    {p.external_url ? (
+                      <>
+                        {" "}
+                        ·{" "}
+                        <a href={p.external_url} target="_blank" rel="noopener noreferrer" className="text-accent underline">
+                          ver
+                        </a>
+                      </>
+                    ) : null}
                   </p>
                   {p.error ? <p className="text-xs text-danger">{p.error}</p> : null}
                   {m ? (
