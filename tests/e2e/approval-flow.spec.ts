@@ -86,6 +86,13 @@ test("la app es instalable: manifest y service worker", async ({ request }) => {
   expect(manifest.display).toBe("standalone");
   expect(manifest.lang).toBe("es");
   expect(manifest.icons.some((i: { purpose?: string }) => i.purpose === "maskable")).toBe(true);
+  // «Compartir» de Android
+  expect(manifest.share_target).toMatchObject({
+    action: "/compartir/recibir",
+    method: "POST",
+    enctype: "multipart/form-data",
+    params: { files: [{ name: "video", accept: ["video/*"] }] },
+  });
   expect((await request.get("/sw.js")).ok()).toBe(true);
   expect((await request.get("/offline")).ok()).toBe(true);
 });
@@ -100,7 +107,7 @@ test("subir un vídeo crea una versión con hash calculado en el servidor y cont
   await page.goto("/biblioteca");
   await page.getByRole("link", { name: /Mi rutina de mañana/ }).click();
   await page.locator('input[type="file"]').setInputFiles("scripts/fixtures/demo-vertical.mp4");
-  await expect(page.getByText("Versión subida y control de calidad superado.")).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByText("Versión guardada y control de calidad superado.")).toBeVisible({ timeout: 20_000 });
   await expect(page.getByText("Versión 1", { exact: true }).first()).toBeVisible();
   await expect(page.getByText("QC superado")).toBeVisible();
   await expect(page.getByText(/SHA-256 [0-9a-f]{16}/)).toBeVisible();

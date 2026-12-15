@@ -59,14 +59,14 @@ isOneToOne: false
                   ]
                 },"asset_versions": {
                   Row: {
-                    "content_item_id": string,"created_at": string,"duration_s": number | null,"height": number | null,"id": string,"mime_type": string,"owner_id": string,"sha256": string,"size_bytes": number,"source": string,"storage_deleted_at": string | null,"storage_path": string,"version": number,"width": number | null
+                    "audio_codec": string | null,"content_item_id": string,"created_at": string,"duration_s": number | null,"edit_recipe": Json | null,"height": number | null,"id": string,"metadata_source": string,"mime_type": string,"owner_id": string,"parent_version_id": string | null,"sha256": string,"size_bytes": number,"source": string,"storage_deleted_at": string | null,"storage_path": string,"version": number,"video_codec": string | null,"width": number | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "content_item_id": string,"created_at"?: string,"duration_s"?: number | null,"height"?: number | null,"id"?: string,"mime_type": string,"owner_id"?: string,"sha256": string,"size_bytes": number,"source"?: string,"storage_deleted_at"?: string | null,"storage_path": string,"version"?: number,"width"?: number | null
+                    "audio_codec"?: string | null,"content_item_id": string,"created_at"?: string,"duration_s"?: number | null,"edit_recipe"?: Json | null,"height"?: number | null,"id"?: string,"metadata_source"?: string,"mime_type": string,"owner_id"?: string,"parent_version_id"?: string | null,"sha256": string,"size_bytes": number,"source"?: string,"storage_deleted_at"?: string | null,"storage_path": string,"version"?: number,"video_codec"?: string | null,"width"?: number | null
                   }
                   Update: {
-                    "content_item_id"?: string,"created_at"?: string,"duration_s"?: number | null,"height"?: number | null,"id"?: string,"mime_type"?: string,"owner_id"?: string,"sha256"?: string,"size_bytes"?: number,"source"?: string,"storage_deleted_at"?: string | null,"storage_path"?: string,"version"?: number,"width"?: number | null
+                    "audio_codec"?: string | null,"content_item_id"?: string,"created_at"?: string,"duration_s"?: number | null,"edit_recipe"?: Json | null,"height"?: number | null,"id"?: string,"metadata_source"?: string,"mime_type"?: string,"owner_id"?: string,"parent_version_id"?: string | null,"sha256"?: string,"size_bytes"?: number,"source"?: string,"storage_deleted_at"?: string | null,"storage_path"?: string,"version"?: number,"video_codec"?: string | null,"width"?: number | null
                   }
                   Relationships: [
                     {
@@ -74,6 +74,12 @@ isOneToOne: false
       columns: ["content_item_id"]
 isOneToOne: false
       referencedRelation: "content_items"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "asset_versions_parent_version_id_fkey"
+      columns: ["parent_version_id"]
+isOneToOne: false
+      referencedRelation: "asset_versions"
       referencedColumns: ["id"]
     }
                   ]
@@ -90,6 +96,26 @@ isOneToOne: false
                   }
                   Relationships: [
                     
+                  ]
+                },"captions": {
+                  Row: {
+                    "asset_version_id": string,"created_at": string,"edited": boolean,"id": string,"language": string,"owner_id": string,"segments": NonNullable<Json>,"source": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "asset_version_id": string,"created_at"?: string,"edited"?: boolean,"id"?: string,"language"?: string,"owner_id": string,"segments": NonNullable<Json>,"source": string
+                  }
+                  Update: {
+                    "asset_version_id"?: string,"created_at"?: string,"edited"?: boolean,"id"?: string,"language"?: string,"owner_id"?: string,"segments"?: NonNullable<Json>,"source"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "captions_asset_version_id_fkey"
+      columns: ["asset_version_id"]
+isOneToOne: true
+      referencedRelation: "asset_versions"
+      referencedColumns: ["id"]
+    }
                   ]
                 },"content_items": {
                   Row: {
@@ -414,6 +440,9 @@ isOneToOne: false
                            },
 "publication_fingerprint":
 { Args: { "p_caption": string,"p_platform": Database["public"]['Enums']["platform"],"p_privacy": Database["public"]['Enums']["privacy"],"p_scheduled_at": string,"p_sha256": string,"p_social_account_id": string,"p_tags": (string)[],"p_title": string }; Returns: string
+                           },
+"register_asset_version":
+{ Args: { "p_actor": string,"p_audio_codec": string,"p_caption"?: Json,"p_content_item_id": string,"p_duration_s": number,"p_edit_recipe": Json,"p_height": number,"p_mime_type": string,"p_parent_version_id": string,"p_qc_checks": Json,"p_qc_notes": string,"p_qc_passed": boolean,"p_sha256": string,"p_size_bytes": number,"p_source": string,"p_storage_path": string,"p_video_codec": string,"p_width": number }; Returns: Json
                            },
 "reset_failed_target":
 { Args: { "p_target_id": string }; Returns: undefined

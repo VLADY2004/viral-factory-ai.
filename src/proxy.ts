@@ -1,7 +1,8 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 
-const PUBLIC_PATHS = ["/login", "/auth", "/offline"];
+// /compartir/recibir solo redirige (el vídeo lo recibe el service worker, nunca el servidor).
+const PUBLIC_PATHS = ["/login", "/auth", "/offline", "/compartir/recibir"];
 
 /**
  * Refresca la sesión de Supabase en cada navegación y protege las rutas privadas.

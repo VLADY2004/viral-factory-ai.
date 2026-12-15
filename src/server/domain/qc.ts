@@ -1,6 +1,5 @@
 // Control de calidad automático de una versión de vídeo (función pura, sin E/S).
-// En la fase 1 los metadatos (duración, ancho, alto) los mide el navegador al subir;
-// en la fase 2 los medirá FFmpeg.wasm.
+// Desde la fase 2 los metadatos los mide el servidor sobre el archivo almacenado (src/server/media/probe.ts).
 
 export const ALLOWED_VIDEO_MIME = ["video/mp4", "video/webm", "video/quicktime"] as const;
 export const MAX_FILE_BYTES = 50 * 1024 * 1024; // Límite del plan gratuito de Supabase.
@@ -13,8 +12,14 @@ export type QcInput = {
   durationS: number | null;
   width: number | null;
   height: number | null;
+  /** Códecs medidos por el servidor; undefined en datos antiguos sin esa información. */
+  videoCodec?: string | null;
+  audioCodec?: string | null;
   maxVideoSeconds: number;
 };
+
+/** Códecs de vídeo que aceptan YouTube, Instagram y TikTok sin problemas. */
+const COMPATIBLE_VIDEO_CODECS = ["avc", "hevc", "vp9", "av1"];
 
 const TARGET_RATIO = 9 / 16;
 
@@ -85,6 +90,28 @@ export function runQualityChecks(input: QcInput): { checks: QcCheck[]; passed: b
     });
   } else {
     checks.push({ id: "duration", label: "Duración", severity: "ok", detail: `${input.durationS.toFixed(1)} s` });
+  }
+
+  if (input.videoCodec !== undefined) {
+    checks.push(
+      input.videoCodec && COMPATIBLE_VIDEO_CODECS.includes(input.videoCodec)
+        ? { id: "codec", label: "Códec de vídeo", severity: "ok", detail: input.videoCodec.toUpperCase() }
+        : {
+            id: "codec",
+            label: "Códec de vídeo",
+            severity: input.videoCodec ? "warning" : "error",
+            detail: input.videoCodec
+              ? `${input.videoCodec} puede no ser compatible con todas las redes`
+              : "El archivo no contiene pista de vídeo",
+          },
+    );
+  }
+  if (input.audioCodec !== undefined) {
+    checks.push(
+      input.audioCodec
+        ? { id: "audio", label: "Audio", severity: "ok", detail: input.audioCodec.toUpperCase() }
+        : { id: "audio", label: "Audio", severity: "warning", detail: "El vídeo no tiene sonido" },
+    );
   }
 
   return { checks, passed: !checks.some((c) => c.severity === "error") };

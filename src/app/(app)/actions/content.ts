@@ -10,6 +10,8 @@ import { CONTENT_STATUSES } from "@/server/domain/workflow";
 const createSchema = z.object({
   title: z.string().trim().min(1, "El título es obligatorio.").max(200, "Máximo 200 caracteres."),
   script: z.string().max(20000).optional(),
+  /** "compartido": viene de «Compartir» en Android; la pieza empieza en edición y se abre el editor. */
+  origen: z.enum(["compartido"]).optional(),
 });
 
 export async function createContentItem(_prev: ActionResult, formData: FormData): Promise<ActionResult> {
@@ -18,12 +20,16 @@ export async function createContentItem(_prev: ActionResult, formData: FormData)
   const { supabase } = await requireUser();
   const { data, error } = await supabase
     .from("content_items")
-    .insert({ title: parsed.data.title, script: parsed.data.script || null })
+    .insert({
+      title: parsed.data.title,
+      script: parsed.data.script || null,
+      ...(parsed.data.origen === "compartido" ? { status: "editing" as const } : {}),
+    })
     .select("id")
     .single();
   if (error) return dbError(error);
   revalidatePath("/", "layout");
-  redirect(`/biblioteca/${data.id}`);
+  redirect(parsed.data.origen === "compartido" ? `/biblioteca/${data.id}/editor?compartido=1` : `/biblioteca/${data.id}`);
 }
 
 const detailsSchema = z.object({

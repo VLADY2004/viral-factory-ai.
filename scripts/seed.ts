@@ -10,7 +10,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { createClient } from "@supabase/supabase-js";
-import type { Database } from "../src/lib/supabase/database.types";
+import type { Database, Json } from "../src/lib/supabase/database.types";
 import { runQualityChecks } from "../src/server/domain/qc";
 
 export const DEMO_EMAIL = "demo@viralfactory.local";
@@ -34,8 +34,8 @@ const admin = createClient<Database>(url, secretKey, { auth: { persistSession: f
 const userClient = createClient<Database>(url, publishableKey, { auth: { persistSession: false } });
 
 const FIXTURES = join(import.meta.dirname, "fixtures");
-const VERTICAL = { file: "demo-vertical.mp4", width: 720, height: 1280, durationS: 4 };
-const HORIZONTAL = { file: "demo-horizontal.mp4", width: 1280, height: 720, durationS: 3 };
+const VERTICAL = { file: "demo-vertical.mp4", width: 720, height: 1280, durationS: 4, audioCodec: "aac" as string | null };
+const HORIZONTAL = { file: "demo-horizontal.mp4", width: 1280, height: 720, durationS: 3, audioCodec: null };
 
 function check<T>(res: { data: T; error: { message: string } | null }, what: string): NonNullable<T> {
   if (res.error) fail(`${what}: ${res.error.message}`);
@@ -115,38 +115,40 @@ async function main() {
       await userClient.storage.from("media").upload(path, bytes, { contentType: "video/mp4", upsert: false }),
       "Subida de vídeo",
     );
-    const version = check(
-      await userClient
-        .from("asset_versions")
-        .insert({
-          content_item_id: itemId,
-          storage_path: path,
-          sha256: createHash("sha256").update(bytes).digest("hex"),
-          mime_type: "video/mp4",
-          size_bytes: bytes.byteLength,
-          duration_s: fx.durationS,
-          width: fx.width,
-          height: fx.height,
-          source: "seed",
-        })
-        .select("id")
-        .single(),
-      "Versión",
-    );
+    const sha256 = createHash("sha256").update(bytes).digest("hex");
     const qc = runQualityChecks({
       mimeType: "video/mp4",
       sizeBytes: bytes.byteLength,
       durationS: fx.durationS,
       width: fx.width,
       height: fx.height,
+      videoCodec: "avc",
+      audioCodec: fx.audioCodec,
       maxVideoSeconds: 180,
     });
-    check(
-      await userClient
-        .from("qc_reports")
-        .insert({ asset_version_id: version.id, checks: qc.checks, passed: qc.passed, notes: "Datos de demostración" }),
-      "QC",
-    );
+    // Igual que la app: solo el servidor (service_role) registra versiones e informes de calidad.
+    const version = check(
+      await admin.rpc("register_asset_version", {
+        p_actor: uid,
+        p_content_item_id: itemId,
+        p_storage_path: path,
+        p_sha256: sha256,
+        p_mime_type: "video/mp4",
+        p_size_bytes: bytes.byteLength,
+        p_duration_s: fx.durationS,
+        p_width: fx.width,
+        p_height: fx.height,
+        p_video_codec: "avc",
+        p_audio_codec: fx.audioCodec as string,
+        p_source: "seed",
+        p_parent_version_id: null as unknown as string,
+        p_edit_recipe: null as unknown as Json,
+        p_qc_checks: qc.checks as unknown as Json,
+        p_qc_passed: qc.passed,
+        p_qc_notes: "Datos de demostración",
+      }),
+      "Versión",
+    ) as { id: string };
     return version.id;
   }
 
@@ -157,7 +159,7 @@ async function main() {
   ]);
   await advance(gym, ["script", "editing"]);
   const gymV = await uploadVersion(gym, VERTICAL);
-  await advance(gym, ["qc", "ready"]);
+  await advance(gym, ["ready"]); // register_asset_version ya la pasó a "qc"
   check(
     await userClient.from("publication_targets").insert({
       content_item_id: gym,
@@ -177,7 +179,7 @@ async function main() {
   const recipe = await createItem("Receta rápida de 5 minutos", "Paso 1…", ["Cena lista en 5 minutos"]);
   await advance(recipe, ["script", "editing"]);
   const recipeV = await uploadVersion(recipe, VERTICAL);
-  await advance(recipe, ["qc", "ready"]);
+  await advance(recipe, ["ready"]);
   const target = check(
     await userClient
       .from("publication_targets")
