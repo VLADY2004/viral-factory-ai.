@@ -27,6 +27,7 @@
 | Claves de Google | Solo en variables de entorno del servidor; se envían en la cabecera `x-goog-api-key`, nunca en la URL (no aparecen en registros) | Vitest |
 | Contenido externo | Miniaturas solo de `i*.ytimg.com` (comprobado en el código y con un `CHECK` en la base de datos); enlaces a YouTube con `rel="noreferrer noopener"` | pgTAP |
 | Proveedores simulados | `VFA_FAKE_PROVIDERS=1` solo funciona fuera de Vercel | Vitest |
+| Permisos de la API explícitos | Cada tabla concede de forma explícita lo que necesita cada rol (`20261217000200_explicit_grants.sql`). Los proyectos nuevos de Supabase en la nube no los conceden solos, y la base local se configura igual para que las pruebas lo detecten. `anon` no tiene ningún permiso y nadie puede hacer `TRUNCATE` desde la API | pgTAP |
 | Sin contraseñas sociales | Solo OAuth (fase 4); los tokens se guardarán en Supabase Vault (`token_secret_id`) | (fase 4) |
 | Cron protegido | `Authorization: Bearer <CRON_SECRET>` con comparación en tiempo constante; sin secreto, deniega | Vitest y E2E |
 | Clave secreta solo en el servidor | `src/lib/supabase/admin.ts` importa `server-only`; solo la usan el publicador, la cola y el alta de cuentas | revisión |
