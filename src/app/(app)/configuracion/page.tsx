@@ -8,6 +8,7 @@ import { llmConfigured } from "@/server/adapters/llm";
 import { FREE_MODE_CONFIRMATION } from "@/server/domain/free-mode";
 import { PLATFORM_LABEL } from "@/server/domain/workflow";
 import { updateAiSettings } from "../actions/ai";
+import { enableManualPublishing } from "../actions/publishing";
 import { connectMockAccount, disconnectAccount, setFreeMode, updateProfile } from "../actions/settings";
 
 export const metadata: Metadata = { title: "Configuración" };
@@ -71,15 +72,21 @@ export default async function ConfiguracionPage() {
       <Card>
         <CardTitle>Cuentas de publicación</CardTitle>
         <p className="mt-1 text-sm text-muted">
-          Nunca se guardan contraseñas de redes sociales. Las cuentas reales se conectarán con OAuth oficial (YouTube en
-          la fase 4).
+          Nunca se guardan contraseñas de redes sociales. Con «Publicar yo mismo», la app te prepara el vídeo aprobado y
+          sus textos, y tú lo subes desde la app oficial de cada red.
         </p>
         <ul className="mt-3 divide-y divide-border">
           {(accounts ?? []).map((a) => (
             <li key={a.id} className="flex flex-wrap items-center justify-between gap-2 py-3 text-sm">
               <span>
                 {PLATFORM_LABEL[a.platform]} · {a.display_name}{" "}
-                {a.status === "mock" ? <Badge tone="info">Simulada</Badge> : <Badge tone="ok">{a.status}</Badge>}
+                {a.status === "mock" ? (
+                  <Badge tone="info">Simulada</Badge>
+                ) : a.status === "manual" ? (
+                  <Badge tone="accent">Publicas tú</Badge>
+                ) : (
+                  <Badge tone="ok">{a.status}</Badge>
+                )}
               </span>
               <ActionForm action={disconnectAccount}>
                 <input type="hidden" name="account_id" value={a.id} />
@@ -90,6 +97,12 @@ export default async function ConfiguracionPage() {
             </li>
           ))}
         </ul>
+        {/* El formulario se queda montado para que se vea el aviso tras activarlo. */}
+        <ActionForm action={enableManualPublishing} className="mt-3">
+          {(accounts ?? []).filter((a) => a.status === "manual").length < 3 ? (
+            <SubmitButton pendingText="Activando…">Publicar yo mismo en YouTube, TikTok e Instagram</SubmitButton>
+          ) : null}
+        </ActionForm>
         <ActionForm action={connectMockAccount} className="mt-3 flex flex-wrap items-end gap-2">
           <input type="hidden" name="platform" value="youtube" />
           <SubmitButton variant="secondary" pendingText="Conectando…">

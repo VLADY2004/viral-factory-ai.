@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ChevronRight, History, Lightbulb, ListTodo, Settings, TrendingUp } from "lucide-react";
+import { ChevronRight, History, Lightbulb, ListTodo, Radar, Settings, TrendingUp } from "lucide-react";
 import { Badge, Card, CardTitle, PageHeader } from "@/components/ui";
 import { signOut } from "../actions/auth";
 
 export const metadata: Metadata = { title: "Más" };
 
 const LINKS = [
+  { href: "/radar", label: "Radar de tendencias", icon: Radar },
   { href: "/tendencias", label: "Tendencias de YouTube", icon: TrendingUp },
   { href: "/ideas", label: "Ideas", icon: Lightbulb },
   { href: "/cola", label: "Cola de trabajos", icon: ListTodo },
@@ -15,7 +16,6 @@ const LINKS = [
 ];
 
 const UPCOMING = [
-  { name: "Publicación real en YouTube Shorts (privado)", phase: 4 },
   { name: "Calendario y analíticas con aprendizaje", phase: 5 },
 ];
 

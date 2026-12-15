@@ -6,6 +6,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
+import { trendingHints } from "@/lib/radar";
 import { requireUser } from "@/lib/supabase/server";
 import { dbError, validationError, type ActionResult } from "@/server/actions-result";
 import { getTrendsProvider, TrendsError } from "@/server/adapters/trends";
@@ -253,9 +254,18 @@ async function copyInput(
   itemId: string,
   platform: keyof typeof PLATFORM_NAME,
 ) {
-  const { data, error } = await supabase.from("content_items").select("title, script, selected_hook").eq("id", itemId).single();
+  const [{ data, error }, { data: settings }] = await Promise.all([
+    supabase.from("content_items").select("title, script, selected_hook").eq("id", itemId).single(),
+    supabase.from("settings").select("manual_trends, niche_topics").maybeSingle(),
+  ]);
   if (error) return null;
-  return { title: data.title, script: data.script, hook: data.selected_hook, platform: PLATFORM_NAME[platform] };
+  return {
+    title: data.title,
+    script: data.script,
+    hook: data.selected_hook,
+    platform: PLATFORM_NAME[platform],
+    trending: trendingHints(settings?.manual_trends ?? "", settings?.niche_topics ?? []),
+  };
 }
 
 export async function suggestCopy(

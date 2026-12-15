@@ -3,7 +3,10 @@ import { Notice } from "@/components/ui";
 // Avisos de confirmación tras acciones que hacen desaparecer el elemento de la lista
 // (por ejemplo, al aprobar, la tarjeta sale de "pendientes"). Se pasan con ?aviso=clave.
 const MESSAGES: Record<string, { tone: "ok" | "info"; text: string }> = {
-  aprobado: { tone: "ok", text: "Aprobado. Ya puedes publicarlo desde «Publicar»." },
+  aprobado: {
+    tone: "ok",
+    text: "Aprobado. Ya puedes publicarlo desde «Publicar» (si lo publicas tú, toca «Abrir kit»).",
+  },
   rechazado: { tone: "info", text: "Devuelto a borrador. Puedes corregirlo desde la Biblioteca." },
   publicado: { tone: "ok", text: "Publicado correctamente (simulado en la fase 1). Lo verás en el historial." },
   programado: { tone: "ok", text: "Programado. La cola lo publicará a la hora indicada." },

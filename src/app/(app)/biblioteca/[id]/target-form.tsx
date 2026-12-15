@@ -1,7 +1,7 @@
 import { ActionForm, DateTimeField, SubmitButton } from "@/components/forms";
 import { Hint, Input, Label, Notice, Select, Textarea } from "@/components/ui";
 import { PLATFORM_LABEL, PRIVACY_LABEL } from "@/server/domain/workflow";
-import { saveTarget } from "../../actions/publishing";
+import { enableManualPublishing, saveTarget } from "../../actions/publishing";
 import { AiCopy } from "./ai-copy";
 
 export type TargetFormValues = {
@@ -11,6 +11,7 @@ export type TargetFormValues = {
   title?: string;
   caption?: string;
   tags?: string[];
+  pinned_comment?: string;
   privacy?: string;
   scheduled_at?: string | null;
   status?: string;
@@ -37,11 +38,18 @@ export function TargetForm({
   const prefix = values.id ?? "nuevo";
   if (!accounts.length) {
     return (
-      <Notice tone="info">
-        Para crear un destino necesitas una cuenta. Ve a{" "}
-        <strong>Configuración</strong> y conecta una cuenta de prueba
-        (simulada).
-      </Notice>
+      <div className="space-y-3">
+        <Notice tone="info">
+          Para preparar la publicación, activa «Publicar yo mismo»: la app te
+          dará el vídeo aprobado y los textos, y tú lo subes desde YouTube,
+          TikTok o Instagram. No se guarda ninguna contraseña.
+        </Notice>
+        <ActionForm action={enableManualPublishing}>
+          <SubmitButton pendingText="Activando…">
+            Publicar yo mismo en YouTube, TikTok e Instagram
+          </SubmitButton>
+        </ActionForm>
+      </div>
     );
   }
   if (!versions.length) {
@@ -92,6 +100,7 @@ export function TargetForm({
               {accounts.map((a) => (
                 <option key={a.id} value={a.id}>
                   {PLATFORM_LABEL[a.platform]} · {a.display_name}
+                  {a.status === "manual" ? " (publicas tú)" : a.status === "mock" ? " (simulada)" : ""}
                 </option>
               ))}
             </Select>
@@ -125,7 +134,26 @@ export function TargetForm({
             defaultValue={(values.tags ?? []).join(", ")}
             placeholder="fitness, gimnasio, consejos"
           />
-          <Hint>Separadas por comas.</Hint>
+          <Hint>
+            Separadas por comas. En TikTok e Instagram se añaden como hashtags
+            al final de la descripción (máx. 2200 caracteres en total).
+          </Hint>
+        </div>
+        <div>
+          <Label htmlFor={`${prefix}-comment`}>
+            Comentario para fijar (opcional)
+          </Label>
+          <Textarea
+            id={`${prefix}-comment`}
+            name="pinned_comment"
+            rows={2}
+            maxLength={500}
+            defaultValue={values.pinned_comment ?? ""}
+          />
+          <Hint>
+            Una pregunta que invite a comentar. También se aprueba: si lo
+            cambias, hay que volver a aprobar.
+          </Hint>
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
@@ -142,7 +170,8 @@ export function TargetForm({
               ))}
             </Select>
             <Hint>
-              Recomendado: privado. Lo haces público tú desde la app de la red.
+              Es la visibilidad que eliges al subirlo. Si publicas tú, elige la
+              que vayas a usar de verdad.
             </Hint>
           </div>
           <div>
@@ -155,7 +184,8 @@ export function TargetForm({
               defaultValue={values.scheduled_at}
             />
             <Hint>
-              Vacío = se publica cuando pulses «Publicar» tras aprobarlo.
+              Vacío = cuando quieras tras aprobarlo. Horas con más actividad
+              habitual: 12–14 h y 19–22 h (orientativo; mira tus estadísticas).
             </Hint>
           </div>
         </div>

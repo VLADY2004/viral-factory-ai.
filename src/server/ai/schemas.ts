@@ -1,7 +1,7 @@
 // Formato EXACTO que debe devolver la IA (Gemini o el modo manual).
 // Todo se valida con Zod antes de guardarse: si la respuesta no encaja, se descarta.
 import { z } from "zod";
-import { storyboardSchema } from "@/lib/media/motion-recipe";
+import { storyboardSchema, toneSchema } from "@/lib/media/motion-recipe";
 
 const text = (max: number) => z.string().trim().min(1).max(max);
 
@@ -24,6 +24,8 @@ export const copyOutputSchema = z.object({
     .array(z.string().trim().regex(/^#?[\p{L}\p{N}_]{1,40}$/u, "Hashtag no válido"))
     .max(10)
     .transform((tags) => [...new Set(tags.map((t) => (t.startsWith("#") ? t : `#${t}`)))]),
+  // Comentario para fijar debajo del vídeo (pregunta que invite a comentar). Opcional.
+  pinned_comment: z.string().trim().max(300).optional().default(""),
 });
 
 export const scenesOutputSchema = z.object({
@@ -39,12 +41,31 @@ export const scenesOutputSchema = z.object({
     .max(8),
 });
 
+export const radarOutputSchema = z.object({
+  suggestions: z
+    .array(
+      z.object({
+        title: text(120),
+        hook: text(200),
+        angle: text(500),
+        why_now: text(300),
+        own_take: text(300),
+        format: z.enum(["animado", "auto"]),
+        tone: toneSchema,
+        refs: z.array(z.string().trim().min(1).max(200)).max(3).default([]),
+      }),
+    )
+    .min(1)
+    .max(6),
+});
+
 export const AI_TASKS = {
   ideas: { schema: ideasOutputSchema, label: "Ideas" },
   script: { schema: scriptOutputSchema, label: "Guion y hooks" },
   copy: { schema: copyOutputSchema, label: "Título, descripción y hashtags" },
   scenes: { schema: scenesOutputSchema, label: "Escenas para el vídeo automático" },
   storyboard: { schema: storyboardSchema, label: "Guion visual del vídeo animado" },
+  radar: { schema: radarOutputSchema, label: "Sugerencias del radar" },
 } as const;
 export type AiTask = keyof typeof AI_TASKS;
 export type AiOutput<T extends AiTask> = z.infer<(typeof AI_TASKS)[T]["schema"]>;
@@ -100,9 +121,16 @@ function simplify(node: unknown): unknown {
   if (Array.isArray(node)) return node.map(simplify);
   if (node && typeof node === "object")
     return Object.fromEntries(
-      Object.entries(node).filter(([k]) => !SCHEMA_KEYS_TO_DROP.has(k)).map(([k, v]) => [k, simplify(v)]),
+      Object.entries(node)
+        .filter(([k]) => !SCHEMA_KEYS_TO_DROP.has(k))
+        // Dentro de "properties" las claves son NOMBRES de campos (p. ej. un campo llamado "format"): no se filtran.
+        .map(([k, v]) => [k, k === "properties" ? simplifyProperties(v) : simplify(v)]),
     );
   return node;
+}
+function simplifyProperties(props: unknown): unknown {
+  if (!props || typeof props !== "object" || Array.isArray(props)) return simplify(props);
+  return Object.fromEntries(Object.entries(props).map(([name, schema]) => [name, simplify(schema)]));
 }
 
 /**

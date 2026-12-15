@@ -106,6 +106,8 @@ test("sugerir título y descripción rellena el destino sin guardarlo", async ({
   await assist.getByRole("button", { name: "Usar en el formulario" }).click();
   const form = page.locator("form", { has: page.getByRole("button", { name: "Enviar a aprobación" }) }).last();
   await expect(form.getByLabel("Título")).toHaveValue("Título simulado");
-  await expect(form.getByLabel("Descripción / caption")).toHaveValue(/Descripción simulada del vídeo\.\n\n#prueba #shorts/);
+  // Los hashtags van solo en «Etiquetas» (el kit los añade al final en cada red, sin duplicarlos).
+  await expect(form.getByLabel("Descripción / caption")).toHaveValue("Descripción simulada del vídeo.");
   await expect(form.getByLabel("Etiquetas")).toHaveValue("prueba, shorts");
+  await expect(form.getByLabel("Comentario para fijar (opcional)")).toHaveValue("¿Qué te pareció? (comentario simulado)");
 });

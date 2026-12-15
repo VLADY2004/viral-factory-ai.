@@ -227,14 +227,14 @@ isOneToOne: false
                   ]
                 },"publication_targets": {
                   Row: {
-                    "asset_version_id": string,"caption": string,"content_item_id": string,"created_at": string,"fingerprint": string,"id": string,"last_error": string | null,"owner_id": string,"platform": Database["public"]['Enums']["platform"],"privacy": Database["public"]['Enums']["privacy"],"scheduled_at": string | null,"social_account_id": string,"status": string,"tags": (string)[],"title": string,"updated_at": string
+                    "asset_version_id": string,"caption": string,"content_item_id": string,"created_at": string,"fingerprint": string,"id": string,"last_error": string | null,"owner_id": string,"pinned_comment": string,"platform": Database["public"]['Enums']["platform"],"privacy": Database["public"]['Enums']["privacy"],"scheduled_at": string | null,"social_account_id": string,"status": string,"tags": (string)[],"title": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "asset_version_id": string,"caption"?: string,"content_item_id": string,"created_at"?: string,"fingerprint"?: string,"id"?: string,"last_error"?: string | null,"owner_id"?: string,"platform": Database["public"]['Enums']["platform"],"privacy"?: Database["public"]['Enums']["privacy"],"scheduled_at"?: string | null,"social_account_id": string,"status"?: string,"tags"?: (string)[],"title": string,"updated_at"?: string
+                    "asset_version_id": string,"caption"?: string,"content_item_id": string,"created_at"?: string,"fingerprint"?: string,"id"?: string,"last_error"?: string | null,"owner_id"?: string,"pinned_comment"?: string,"platform": Database["public"]['Enums']["platform"],"privacy"?: Database["public"]['Enums']["privacy"],"scheduled_at"?: string | null,"social_account_id": string,"status"?: string,"tags"?: (string)[],"title": string,"updated_at"?: string
                   }
                   Update: {
-                    "asset_version_id"?: string,"caption"?: string,"content_item_id"?: string,"created_at"?: string,"fingerprint"?: string,"id"?: string,"last_error"?: string | null,"owner_id"?: string,"platform"?: Database["public"]['Enums']["platform"],"privacy"?: Database["public"]['Enums']["privacy"],"scheduled_at"?: string | null,"social_account_id"?: string,"status"?: string,"tags"?: (string)[],"title"?: string,"updated_at"?: string
+                    "asset_version_id"?: string,"caption"?: string,"content_item_id"?: string,"created_at"?: string,"fingerprint"?: string,"id"?: string,"last_error"?: string | null,"owner_id"?: string,"pinned_comment"?: string,"platform"?: Database["public"]['Enums']["platform"],"privacy"?: Database["public"]['Enums']["privacy"],"scheduled_at"?: string | null,"social_account_id"?: string,"status"?: string,"tags"?: (string)[],"title"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -317,14 +317,14 @@ isOneToOne: false
                   ]
                 },"settings": {
                   Row: {
-                    "ai_provider": string,"approval_ttl_hours": number,"brand_kit": NonNullable<Json>,"daily_ai_limit": number,"free_mode": boolean,"max_video_seconds": number,"owner_id": string,"updated_at": string
+                    "ai_provider": string,"approval_ttl_hours": number,"brand_kit": NonNullable<Json>,"daily_ai_limit": number,"free_mode": boolean,"manual_trends": string,"max_video_seconds": number,"niche_topics": (string)[],"owner_id": string,"radar_auto": boolean,"radar_region": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "ai_provider"?: string,"approval_ttl_hours"?: number,"brand_kit"?: NonNullable<Json>,"daily_ai_limit"?: number,"free_mode"?: boolean,"max_video_seconds"?: number,"owner_id": string,"updated_at"?: string
+                    "ai_provider"?: string,"approval_ttl_hours"?: number,"brand_kit"?: NonNullable<Json>,"daily_ai_limit"?: number,"free_mode"?: boolean,"manual_trends"?: string,"max_video_seconds"?: number,"niche_topics"?: (string)[],"owner_id": string,"radar_auto"?: boolean,"radar_region"?: string,"updated_at"?: string
                   }
                   Update: {
-                    "ai_provider"?: string,"approval_ttl_hours"?: number,"brand_kit"?: NonNullable<Json>,"daily_ai_limit"?: number,"free_mode"?: boolean,"max_video_seconds"?: number,"owner_id"?: string,"updated_at"?: string
+                    "ai_provider"?: string,"approval_ttl_hours"?: number,"brand_kit"?: NonNullable<Json>,"daily_ai_limit"?: number,"free_mode"?: boolean,"manual_trends"?: string,"max_video_seconds"?: number,"niche_topics"?: (string)[],"owner_id"?: string,"radar_auto"?: boolean,"radar_region"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     
@@ -342,6 +342,26 @@ isOneToOne: false
                   }
                   Relationships: [
                     
+                  ]
+                },"suggestions": {
+                  Row: {
+                    "angle": string,"content_item_id": string | null,"created_at": string,"format": string,"hook": string,"id": string,"origin": string,"own_take": string,"owner_id": string,"refs": NonNullable<Json>,"status": string,"title": string,"tone": string | null,"why_now": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "angle"?: string,"content_item_id"?: string | null,"created_at"?: string,"format"?: string,"hook": string,"id"?: string,"origin"?: string,"own_take"?: string,"owner_id"?: string,"refs"?: NonNullable<Json>,"status"?: string,"title": string,"tone"?: string | null,"why_now"?: string
+                  }
+                  Update: {
+                    "angle"?: string,"content_item_id"?: string | null,"created_at"?: string,"format"?: string,"hook"?: string,"id"?: string,"origin"?: string,"own_take"?: string,"owner_id"?: string,"refs"?: NonNullable<Json>,"status"?: string,"title"?: string,"tone"?: string | null,"why_now"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "suggestions_content_item_id_fkey"
+      columns: ["content_item_id"]
+isOneToOne: false
+      referencedRelation: "content_items"
+      referencedColumns: ["id"]
+    }
                   ]
                 },"trends": {
                   Row: {
@@ -449,12 +469,42 @@ isOneToOne: false
                            },
 "publication_fingerprint":
 { Args: { "p_caption": string,"p_platform": Database["public"]['Enums']["platform"],"p_privacy": Database["public"]['Enums']["privacy"],"p_scheduled_at": string,"p_sha256": string,"p_social_account_id": string,"p_tags": (string)[],"p_title": string }; Returns: string
+                           } |
+{ Args: { "p_caption": string,"p_pinned_comment": string,"p_platform": Database["public"]['Enums']["platform"],"p_privacy": Database["public"]['Enums']["privacy"],"p_scheduled_at": string,"p_sha256": string,"p_social_account_id": string,"p_tags": (string)[],"p_title": string }; Returns: string
                            },
 "register_asset_version":
 { Args: { "p_actor": string,"p_audio_codec": string,"p_caption"?: Json,"p_content_item_id": string,"p_duration_s": number,"p_edit_recipe": Json,"p_height": number,"p_mime_type": string,"p_parent_version_id": string,"p_qc_checks": Json,"p_qc_notes": string,"p_qc_passed": boolean,"p_sha256": string,"p_size_bytes": number,"p_source": string,"p_storage_path": string,"p_video_codec": string,"p_width": number }; Returns: Json
                            },
+"register_manual_publication":
+{ Args: { "p_target_id": string,"p_url": string }; Returns: {
+              "approval_id": string,
+"asset_version_id": string,
+"error": string | null,
+"external_id": string | null,
+"external_url": string | null,
+"id": string,
+"idempotency_key": string,
+"owner_id": string,
+"platform": Database["public"]['Enums']["platform"],
+"publication_target_id": string,
+"published_at": string | null,
+"response": Json | null,
+"social_account_id": string,
+"started_at": string,
+"status": Database["public"]['Enums']["publication_status"],
+"worker": string | null
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "publications"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
 "reserve_ai_call":
 { Args: { "p_operation": string,"p_provider": string }; Returns: number
+                           },
+"reserve_ai_call_for":
+{ Args: { "p_operation": string,"p_owner": string,"p_provider": string }; Returns: number
                            },
 "reset_failed_target":
 { Args: { "p_target_id": string }; Returns: undefined

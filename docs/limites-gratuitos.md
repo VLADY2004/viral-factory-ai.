@@ -11,6 +11,8 @@ Son valores orientativos: los planes gratuitos cambian, así que habrá que comp
 | Gemini TTS (voz del vídeo animado) | Límite propio y bajo: por minuto (unas pocas peticiones) y por día | Cada vídeo hace **una** petición (toda la narración de una vez). Si el límite es por minuto, el servidor espera lo que indica Google y reintenta una vez; si es diario, se avisa y se puede usar la voz Piper del móvil. Cada vídeo y cada «Escuchar» cuentan en el límite diario de IA de la app |
 | Gemini saturado (503) | A veces el modelo responde «high demand» | Texto: se reintenta con `gemini-flash-lite-latest`. Voz: se reintenta una vez a los pocos segundos |
 | Hugging Face (modelo Whisper) | Descarga pública sin cuenta; el modelo pesa decenas de MB | Se descarga una vez por dispositivo y queda en caché. Modelo «Rápido» (tiny) para móviles modestos |
+| Wikipedia (Wikimedia REST, lo más leído) | Pública y sin clave; pide identificarse con un User-Agent y no abusar | Una consulta como mucho cada 6 horas por usuario (normalmente una al día), con User-Agent propio |
+| Radar automático | Usa Gemini una vez al día | Solo si lo activas; cuenta 1 uso del límite diario de IA; el cron dispone de 120 s |
 | Pixabay API | ~100 peticiones por minuto; resultados cacheables 24 h | Solo se busca al pulsar «Buscar»; error claro si responde 429 |
 | Datos móviles (vídeos de Pixabay) | Cada escena descarga un clip de unos 5–20 MB | Se elige la versión más ligera que sirve para 9:16; mejor generar con Wi-Fi |
 | Voz Piper | La voz pesa ~63 MB; la generación usa CPU del móvil | Se descarga una vez y queda en caché; la duración total se limita a 180 s |

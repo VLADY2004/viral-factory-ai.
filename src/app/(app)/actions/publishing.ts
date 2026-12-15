@@ -17,10 +17,11 @@ const targetSchema = z.object({
   id: z.uuid().optional().or(z.literal("")),
   content_item_id: z.uuid(),
   asset_version_id: z.uuid({ error: "Elige una versión del vídeo." }),
-  social_account_id: z.uuid({ error: "Elige una cuenta. Puedes conectar una de prueba en Configuración." }),
+  social_account_id: z.uuid({ error: "Elige una cuenta. Activa «Publicar yo mismo» en Configuración." }),
   title: z.string().trim().min(1, "El título es obligatorio.").max(100, "YouTube admite como máximo 100 caracteres."),
   caption: z.string().max(5000, "Máximo 5000 caracteres."),
   tags: z.string().max(1000),
+  pinned_comment: z.string().max(500, "El comentario admite como máximo 500 caracteres.").optional().default(""),
   privacy: z.enum(["private", "unlisted", "public"]),
   scheduled_at: z.union([z.iso.datetime({ offset: true }), z.literal("")]),
   intent: z.enum(["draft", "review"]),
@@ -56,6 +57,7 @@ export async function saveTarget(_prev: ActionResult, formData: FormData): Promi
     title: d.title,
     caption: d.caption,
     tags,
+    pinned_comment: d.pinned_comment.trim(),
     privacy: d.privacy,
     scheduled_at: d.scheduled_at || null,
     status: d.intent === "review" ? "awaiting_approval" : "draft",
@@ -174,11 +176,14 @@ export async function requestPublish(_prev: ActionResult, formData: FormData): P
 
   const { data: target, error: tErr } = await supabase
     .from("publication_targets")
-    .select("id, status, scheduled_at")
+    .select("id, status, scheduled_at, social_accounts(status)")
     .eq("id", parsed.data.target_id)
     .single();
   if (tErr) return dbError(tErr);
   if (target.status !== "approved") return { ok: false, error: "Solo se puede publicar un destino aprobado." };
+  if (target.social_accounts?.status === "manual") {
+    return { ok: false, error: "Esta cuenta la publicas tú: abre el kit para publicar." };
+  }
 
   const { data: approval } = await supabase
     .from("approvals")
@@ -248,4 +253,55 @@ export async function cancelJob(_prev: ActionResult, formData: FormData): Promis
   if (error) return dbError(error);
   refreshAll();
   return { ok: true, message: "Trabajo cancelado." };
+}
+
+// ---------------------------------------------------------------------------
+// Publicación manual (fase 4): la persona sube el vídeo desde la app oficial y lo registra aquí.
+// ---------------------------------------------------------------------------
+const MANUAL_NAMES = { youtube: "Mi canal de YouTube", tiktok: "Mi TikTok", instagram: "Mi Instagram" } as const;
+
+/**
+ * Crea las cuentas «Publico yo mismo» (una por red) si faltan. No guarda tokens ni contraseñas:
+ * solo sirven para atar la aprobación a una red concreta y evitar duplicados.
+ */
+// Firma compatible con <ActionForm> (no usa el formulario).
+export async function enableManualPublishing(...args: [ActionResult?, FormData?]): Promise<ActionResult> {
+  void args;
+  const { user } = await requireUser();
+  const admin = createAdminClient();
+  const rows = (Object.keys(MANUAL_NAMES) as (keyof typeof MANUAL_NAMES)[]).map((platform) => ({
+    owner_id: user.id,
+    platform,
+    external_account_id: `manual-${platform}`,
+    display_name: MANUAL_NAMES[platform],
+    status: "manual",
+  }));
+  const { error } = await admin
+    .from("social_accounts")
+    .upsert(rows, { onConflict: "owner_id,platform,external_account_id", ignoreDuplicates: true });
+  if (error) return dbError(error);
+  refreshAll();
+  return { ok: true, message: "Listo: ya puedes crear destinos para YouTube, TikTok e Instagram y publicarlos tú." };
+}
+
+const registerSchema = z.object({
+  target_id: z.uuid(),
+  url: z.url({ protocol: /^https$/, error: "Pega el enlace completo (https://…) de tu publicación." }).max(500),
+});
+
+export async function registerManualPublication(_prev: ActionResult, formData: FormData): Promise<ActionResult> {
+  const parsed = registerSchema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return validationError(parsed.error);
+  const { supabase } = await requireUser();
+  // La base de datos comprueba la aprobación vigente, la huella, el enlace, la fecha y los duplicados.
+  const { error } = await supabase.rpc("register_manual_publication", {
+    p_target_id: parsed.data.target_id,
+    p_url: parsed.data.url,
+  });
+  if (error) {
+    if (error.code === "23505") return { ok: false, error: error.message };
+    return dbError(error);
+  }
+  refreshAll();
+  return { ok: true, message: "¡Registrado! La aprobación se ha usado y queda en el historial." };
 }
