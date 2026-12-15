@@ -1,0 +1,45 @@
+@import "tailwindcss";
+
+/* Viral Factory Lite · tema oscuro pensado para revisar vídeo en el móvil. */
+@theme inline {
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+
+  --color-bg: #09090b;
+  --color-surface: #18181b;
+  --color-surface-2: #222226;
+  --color-border: #2e2e33;
+  --color-fg: #f4f4f5;
+  --color-muted: #a1a1aa;
+  --color-subtle: #71717a;
+
+  --color-accent: #d946ef;
+  --color-accent-strong: #c026d3;
+  --color-accent-fg: #ffffff;
+
+  --color-ok: #22c55e;
+  --color-warn: #f59e0b;
+  --color-danger: #ef4444;
+  --color-info: #38bdf8;
+}
+
+html {
+  color-scheme: dark;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  background: var(--color-bg);
+  color: var(--color-fg);
+  font-family: var(--font-geist-sans), system-ui, sans-serif;
+}
+
+/* Respeta las zonas seguras de Android/iOS cuando se instala como app. */
+.pb-safe {
+  padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}

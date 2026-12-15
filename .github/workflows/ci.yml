@@ -1,0 +1,64 @@
+# Integración continua. NO despliega ni publica nada: solo comprueba el código.
+name: CI
+
+on:
+  push:
+    branches: [main, "claude/**"]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  calidad:
+    name: Lint, tipos, unitarias y build
+    runs-on: ubuntu-latest
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+      # Valores ficticios: la build no contacta con Supabase.
+      NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ci-placeholder
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+
+  base-de-datos-y-e2e:
+    name: Base de datos (pgTAP) y E2E (Android emulado)
+    runs-on: ubuntu-latest
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+      SUPABASE_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Arrancar Supabase local
+        run: npm run db:start
+      - name: Pruebas de base de datos (RLS, aprobaciones, duplicados, modo gratuito)
+        run: npm run test:db
+      - name: Preparar entorno y datos de demostración
+        run: |
+          npm run env:local
+          npm run seed
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - name: E2E
+        run: npm run test:e2e
+      - name: Parar Supabase
+        if: always()
+        run: npm run db:stop

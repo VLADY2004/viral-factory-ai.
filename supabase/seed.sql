@@ -1,0 +1,1 @@
+-- Los datos de demostración se crean con: npm run seed (scripts/seed.ts).

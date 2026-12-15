@@ -1,0 +1,22 @@
+import { Notice } from "@/components/ui";
+
+// Avisos de confirmación tras acciones que hacen desaparecer el elemento de la lista
+// (por ejemplo, al aprobar, la tarjeta sale de "pendientes"). Se pasan con ?aviso=clave.
+const MESSAGES: Record<string, { tone: "ok" | "info"; text: string }> = {
+  aprobado: { tone: "ok", text: "Aprobado. Ya puedes publicarlo desde «Publicar»." },
+  rechazado: { tone: "info", text: "Devuelto a borrador. Puedes corregirlo desde la Biblioteca." },
+  publicado: { tone: "ok", text: "Publicado correctamente (simulado en la fase 1). Lo verás en el historial." },
+  programado: { tone: "ok", text: "Programado. La cola lo publicará a la hora indicada." },
+};
+
+export async function FlashNotice({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const sp = await searchParams;
+  const key = typeof sp.aviso === "string" ? sp.aviso : "";
+  const msg = MESSAGES[key];
+  if (!msg) return null;
+  return (
+    <div role="status" className="mb-5">
+      <Notice tone={msg.tone}>{msg.text}</Notice>
+    </div>
+  );
+}
