@@ -41,8 +41,19 @@ test("tema → guion visual → voz → animación con música → versión con 
   await scenes.nth(2).getByLabel("Animación").selectOption("impact");
   await scenes.nth(2).getByLabel("Línea 1").fill("CIEN PERSONAS");
 
+  const counter = page.getByTestId("voice-counter");
+  const used = async () => Number((await counter.locator("strong").textContent()) ?? "NaN");
+  const before = await used();
+
   await page.getByTestId("motion-generate").click();
   await expect(page.getByTestId("motion-result")).toBeVisible({ timeout: 200_000 });
+  await expect(counter.locator("strong")).toHaveText(String(before + 1));
+
+  // Repetir el montaje con el mismo texto y voz reutiliza la voz guardada en el móvil: no gasta límite.
+  await page.getByTestId("motion-generate").click();
+  await expect(page.getByText(/Voz reutilizada de este móvil/)).toBeVisible({ timeout: 200_000 });
+  await expect(page.getByTestId("motion-result")).toBeVisible({ timeout: 200_000 });
+  await expect(counter.locator("strong")).toHaveText(String(before + 1));
 
   await expect(page.getByTestId("motion-save")).toBeDisabled();
   await page.getByTestId("motion-disclosure").check();

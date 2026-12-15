@@ -3,9 +3,12 @@
 // - los modelos de voz más nuevos probados (gemini-3.8-flash-tts) leían en voz alta la indicación,
 //   por eso el modelo por defecto es el 2.5 y se puede cambiar con GEMINI_TTS_MODEL.
 // A veces Gemini devuelve una respuesta sin audio (finishReason OTHER): se reintenta una vez.
+// Modelo de reserva: Google cuenta el límite diario gratuito por modelo. Si el principal lo agota,
+// se usa gemini-3.1-flash-tts-preview (probado con una clave real: sigue el tono y NO lee la indicación).
 import { TtsError, type TtsProvider, type TtsRequest, type TtsResult } from "./types";
 
 export const DEFAULT_GEMINI_TTS_MODEL = "gemini-2.5-flash-preview-tts";
+export const DEFAULT_GEMINI_TTS_FALLBACK_MODEL = "gemini-3.1-flash-tts-preview";
 
 type Part = { inlineData?: { mimeType?: string; data?: string } };
 type Detail = { "@type"?: string; retryDelay?: string; violations?: { quotaId?: string }[] };
@@ -41,20 +44,44 @@ export class GeminiTtsProvider implements TtsProvider {
   readonly id = "gemini" as const;
   readonly isPaid = false as const;
 
+  private readonly models: string[];
+
   constructor(
     private readonly apiKey: string,
-    private readonly model: string = DEFAULT_GEMINI_TTS_MODEL,
+    model: string | string[] = DEFAULT_GEMINI_TTS_MODEL,
     private readonly fetchImpl: typeof fetch = fetch,
   ) {
-    if (!/^[a-z0-9][a-z0-9.\-]{1,80}$/i.test(model)) throw new TtsError("GEMINI_TTS_MODEL no es válido.", "bad_model");
+    this.models = [...new Set((Array.isArray(model) ? model : [model]).filter(Boolean))];
+    if (!this.models.length || this.models.some((m) => !/^[a-z0-9][a-z0-9.\-]{1,80}$/i.test(m)))
+      throw new TtsError("GEMINI_TTS_MODEL no es válido.", "bad_model");
   }
 
+  /** Prueba el modelo principal y, si agotó su límite diario (o no existe), el de reserva. */
   async synthesize(req: TtsRequest): Promise<TtsResult> {
     if (!this.apiKey) throw new TtsError("Falta GEMINI_API_KEY.", "not_configured");
     let last: TtsError | null = null;
+    for (const [i, model] of this.models.entries()) {
+      try {
+        const out = await this.withRetries(model, req);
+        return { ...out, fallback: i > 0 };
+      } catch (e) {
+        if (!(e instanceof TtsError) || (e.code !== "quota" && e.code !== "bad_model")) throw e;
+        last = e;
+      }
+    }
+    if (last?.code === "quota" && this.models.length > 1)
+      throw new TtsError(
+        "Voz de Gemini: se acabó el límite gratuito de hoy de la voz principal y de la de reserva. Usa la voz del móvil o inténtalo mañana.",
+        "quota",
+      );
+    throw last ?? new TtsError("Gemini no devolvió audio.", "empty");
+  }
+
+  private async withRetries(model: string, req: TtsRequest): Promise<TtsResult> {
+    let last: TtsError | null = null;
     for (let attempt = 0; attempt < 2; attempt++) {
       try {
-        return await this.once(req);
+        return await this.once(model, req);
       } catch (e) {
         if (!(e instanceof TtsError) || (e.code !== "empty" && e.code !== "busy")) throw e;
         last = e;
@@ -64,8 +91,8 @@ export class GeminiTtsProvider implements TtsProvider {
     throw last ?? new TtsError("Gemini no devolvió audio.", "empty");
   }
 
-  private async once(req: TtsRequest): Promise<TtsResult> {
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/${this.model}:generateContent`;
+  private async once(model: string, req: TtsRequest): Promise<TtsResult> {
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
     let res: Response;
     try {
       res = await this.fetchImpl(url, {
@@ -97,7 +124,7 @@ export class GeminiTtsProvider implements TtsProvider {
       if (res.status === 503 || status === "UNAVAILABLE")
         throw new TtsError("La voz de Gemini está saturada en este momento. Prueba en un minuto o usa la voz gratuita del móvil.", "busy");
       if (res.status === 404)
-        throw new TtsError(`El modelo de voz «${this.model}» no existe. Cambia GEMINI_TTS_MODEL.`, "bad_model");
+        throw new TtsError(`El modelo de voz «${model}» no existe. Cambia GEMINI_TTS_MODEL.`, "bad_model");
       throw new TtsError(`La voz de Gemini respondió con un error (${res.status}).`, "unknown");
     }
     if (body?.promptFeedback?.blockReason)
@@ -111,6 +138,6 @@ export class GeminiTtsProvider implements TtsProvider {
     }
     const pcm = Uint8Array.from(Buffer.from(part.inlineData.data, "base64"));
     if (pcm.length < 2) throw new TtsError("Gemini devolvió un audio vacío.", "empty");
-    return { pcm: pcm.length % 2 ? pcm.subarray(0, pcm.length - 1) : pcm, sampleRate: rate, model: body?.modelVersion ?? this.model };
+    return { pcm: pcm.length % 2 ? pcm.subarray(0, pcm.length - 1) : pcm, sampleRate: rate, model: body?.modelVersion ?? model };
   }
 }

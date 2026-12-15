@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { Inter, Poppins } from "next/font/google";
 import { ChevronLeft } from "lucide-react";
 import { requireUser } from "@/lib/supabase/server";
+import { googleQuotaDay } from "@/lib/voice-quota";
 import { fakeProvidersEnabled } from "@/server/adapters/fake";
 import { ttsConfigured } from "@/server/adapters/tts";
 import { aiAutoAvailable } from "@/server/ai/mode";
@@ -19,9 +20,16 @@ export default async function MotionVideoPage({ params }: PageProps<"/biblioteca
   const { id } = await params;
   const { supabase, user } = await requireUser();
 
-  const [{ data: item }, aiAuto] = await Promise.all([
+  const quotaDay = googleQuotaDay();
+  const [{ data: item }, aiAuto, { count: voicesToday }] = await Promise.all([
     supabase.from("content_items").select("id, title, script").eq("id", id).maybeSingle(),
     aiAutoAvailable(supabase, user.id),
+    supabase
+      .from("ai_usage")
+      .select("id", { count: "exact", head: true })
+      .eq("operation", "tts")
+      .eq("status", "ok")
+      .gte("created_at", quotaDay.start.toISOString()),
   ]);
   if (!item) notFound();
 
@@ -57,6 +65,8 @@ export default async function MotionVideoPage({ params }: PageProps<"/biblioteca
         geminiVoice={ttsConfigured()}
         fonts={{ display: poppins.style.fontFamily, body: inter.style.fontFamily }}
         fakePiper={fakeProvidersEnabled() && process.env.E2E_PIPER !== "1"}
+        voicesToday={voicesToday ?? 0}
+        voiceResetAt={quotaDay.reset.toISOString()}
       />
     </div>
   );

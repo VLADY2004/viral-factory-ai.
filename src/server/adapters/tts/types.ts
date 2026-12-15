@@ -3,6 +3,8 @@ export type TtsResult = {
   pcm: Uint8Array;
   sampleRate: number;
   model: string;
+  /** true si se usó la voz de reserva porque la principal agotó su límite de hoy. */
+  fallback?: boolean;
 };
 
 export type TtsRequest = {
