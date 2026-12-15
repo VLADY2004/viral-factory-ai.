@@ -18,6 +18,7 @@ Para probar la app en local **no hace falta ninguna clave**. En la app desplegad
 3. Guárdala en Vercel como `GEMINI_API_KEY` (Secret). Cuando Vercel ofrezca «Redeploy» puedes cancelar: se usará en el siguiente despliegue.
 4. En la app: *Configuración → Asistente de IA → Proveedor: Google Gemini*.
 5. Privacidad: en el nivel gratuito Google puede usar lo enviado para mejorar sus productos. La app solo envía temas, títulos y guiones; nunca vídeos ni datos personales. Si prefieres no enviar nada, usa el modo manual.
+6. La **misma clave** sirve para las voces del vídeo animado (no hace falta otra). Opcional: `GEMINI_TTS_MODEL` para cambiar el modelo de voz (por defecto `gemini-2.5-flash-preview-tts`).
 
 ## YouTube Data API (fase 3, tendencias)
 

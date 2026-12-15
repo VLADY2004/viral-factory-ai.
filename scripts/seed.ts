@@ -243,6 +243,13 @@ async function main() {
     ["Esto no te lo enseñaron en el colegio"],
   );
 
+  // 4f. Tema para el vídeo animado (guion visual, voz, música y efectos)
+  await createItem(
+    "La casa donde nadie duerme",
+    "Dicen que en esta casa nadie duerme después de las tres. Los vecinos escuchan pasos en el pasillo. Nadie vive ahí desde hace años. ¿Te quedarías una noche?",
+    ["Nadie aguanta despierto aquí"],
+  );
+
   // 5. Cola
   check(
     await userClient.from("jobs").insert({ type: "demo", idempotency_key: `demo:${uid}` }),

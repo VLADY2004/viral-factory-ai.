@@ -6,10 +6,17 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/supabase/database.types";
 import { getLlmProvider, LlmError } from "@/server/adapters/llm";
-import { buildPrompt, type CopyInput, type IdeasInput, type ScenesInput, type ScriptInput } from "./prompts";
-import { AiOutputError, parseAiOutput, type AiOutput, type AiTask } from "./schemas";
+import {
+  buildPrompt,
+  type CopyInput,
+  type IdeasInput,
+  type ScenesInput,
+  type ScriptInput,
+  type StoryboardInput,
+} from "./prompts";
+import { AiOutputError, parseAiOutput, responseSchemaFor, type AiOutput, type AiTask } from "./schemas";
 
-type Inputs = { ideas: IdeasInput; script: ScriptInput; copy: CopyInput; scenes: ScenesInput };
+type Inputs = { ideas: IdeasInput; script: ScriptInput; copy: CopyInput; scenes: ScenesInput; storyboard: StoryboardInput };
 
 export type AiRunResult<T extends AiTask> = { ok: true; data: AiOutput<T> } | { ok: false; error: string };
 
@@ -37,7 +44,7 @@ export async function runAiTask<T extends AiTask>(
   // Sobrecarga de buildPrompt según la tarea.
   const prompt = (buildPrompt as (t: AiTask, i: Inputs[AiTask]) => ReturnType<typeof buildPrompt>)(task, input);
   try {
-    const result = await provider.generateJson(prompt, { task });
+    const result = await provider.generateJson(prompt, { task, schema: responseSchemaFor(task) });
     const data = parseAiOutput(task, result.text);
     await supabase.rpc("finish_ai_call", {
       p_id: callId,

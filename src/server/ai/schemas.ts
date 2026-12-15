@@ -1,6 +1,7 @@
 // Formato EXACTO que debe devolver la IA (Gemini o el modo manual).
 // Todo se valida con Zod antes de guardarse: si la respuesta no encaja, se descarta.
 import { z } from "zod";
+import { storyboardSchema } from "@/lib/media/motion-recipe";
 
 const text = (max: number) => z.string().trim().min(1).max(max);
 
@@ -43,6 +44,7 @@ export const AI_TASKS = {
   script: { schema: scriptOutputSchema, label: "Guion y hooks" },
   copy: { schema: copyOutputSchema, label: "Título, descripción y hashtags" },
   scenes: { schema: scenesOutputSchema, label: "Escenas para el vídeo automático" },
+  storyboard: { schema: storyboardSchema, label: "Guion visual del vídeo animado" },
 } as const;
 export type AiTask = keyof typeof AI_TASKS;
 export type AiOutput<T extends AiTask> = z.infer<(typeof AI_TASKS)[T]["schema"]>;
@@ -70,3 +72,24 @@ export function parseAiOutput<T extends AiTask>(task: T, raw: string): AiOutput<
 }
 
 export class AiOutputError extends Error {}
+
+const SCHEMA_KEYS_TO_DROP = new Set([
+  "$schema", "maxLength", "minLength", "maxItems", "minItems", "minimum", "maximum",
+  "exclusiveMinimum", "exclusiveMaximum", "pattern", "additionalProperties", "format",
+]);
+function simplify(node: unknown): unknown {
+  if (Array.isArray(node)) return node.map(simplify);
+  if (node && typeof node === "object")
+    return Object.fromEntries(
+      Object.entries(node).filter(([k]) => !SCHEMA_KEYS_TO_DROP.has(k)).map(([k, v]) => [k, simplify(v)]),
+    );
+  return node;
+}
+
+/**
+ * Esquema JSON simplificado (solo forma y valores permitidos) que se pide a Gemini como «salida estructurada»:
+ * evita respuestas con JSON roto. Los límites de longitud se siguen comprobando con Zod al recibirla.
+ */
+export function responseSchemaFor(task: AiTask): object {
+  return simplify(z.toJSONSchema(AI_TASKS[task].schema, { io: "input", target: "draft-7" })) as object;
+}

@@ -9,6 +9,7 @@ const MESSAGES: Record<string, { tone: "ok" | "info"; text: string }> = {
   programado: { tone: "ok", text: "Programado. La cola lo publicará a la hora indicada." },
   editado: { tone: "ok", text: "Versión editada guardada y control de calidad superado. Ya puedes pedir su aprobación." },
   auto: { tone: "ok", text: "Vídeo automático guardado y control de calidad superado. Revísalo y pide su aprobación." },
+  animado: { tone: "ok", text: "Vídeo animado guardado y control de calidad superado. Revísalo y pide su aprobación." },
   editado_qc: { tone: "info", text: "Versión editada guardada, pero no supera el control de calidad. Revisa el informe." },
 };
 

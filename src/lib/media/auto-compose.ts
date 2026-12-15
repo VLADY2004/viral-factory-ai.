@@ -32,6 +32,31 @@ import type { SubtitleStyle } from "./edit-recipe";
 import { chooseEncoder } from "./export-video";
 import { drawSubtitle } from "./subtitle-render";
 
+export type AvEncoder = { encoder: { container: "mp4" | "webm"; videoCodec: VideoCodec }; audioCodec: "aac" | "opus" | null };
+
+/**
+ * La voz es imprescindible: se elige la primera combinación que este dispositivo sepa codificar ENTERA
+ * (MP4 H.264+AAC → WebM VP9+Opus → WebM VP8+Opus). Solo si ninguna admite audio, se crea sin voz (con aviso).
+ */
+export async function pickAvEncoder(W: number, H: number, sampleRate: number, warnings: string[]): Promise<AvEncoder> {
+  const combos = [
+    { container: "mp4", videoCodec: "avc", audioCodec: "aac" },
+    { container: "webm", videoCodec: "vp9", audioCodec: "opus" },
+    { container: "webm", videoCodec: "vp8", audioCodec: "opus" },
+  ] as const;
+  for (const c of combos) {
+    const [v, a] = await Promise.all([
+      canEncodeVideo(c.videoCodec, { width: W, height: H }).catch(() => false),
+      canEncodeAudio(c.audioCodec, { numberOfChannels: 2, sampleRate }).catch(() => false),
+    ]);
+    if (v && a) return { encoder: { container: c.container, videoCodec: c.videoCodec }, audioCodec: c.audioCodec };
+  }
+  const encoder = await chooseEncoder(W, H);
+  if (!encoder) throw new Error("Este navegador no puede crear vídeo. Prueba con Chrome actualizado.");
+  warnings.push("Este dispositivo no puede codificar audio: el vídeo no tendrá voz.");
+  return { encoder, audioCodec: null };
+}
+
 export type ComposeScene = { text: string; clip: StockClipRef; file: Blob; voiceDurationS: number };
 
 export type ComposeParams = {
@@ -48,33 +73,8 @@ export type ComposeResult = { blob: Blob; mimeType: string; extension: "mp4" | "
 
 export async function composeAutoVideo(p: ComposeParams): Promise<ComposeResult> {
   const { width: W, height: H, fps } = AUTO_OUTPUT;
-  // La voz es imprescindible: se elige la primera combinación que este dispositivo sepa codificar ENTERA
-  // (MP4 H.264+AAC → WebM VP9+Opus → WebM VP8+Opus). Solo si ninguna admite audio, se crea sin voz.
-  const sampleRate = p.voice.sampleRate;
-  const combos = [
-    { container: "mp4", videoCodec: "avc", audioCodec: "aac" },
-    { container: "webm", videoCodec: "vp9", audioCodec: "opus" },
-    { container: "webm", videoCodec: "vp8", audioCodec: "opus" },
-  ] as const;
-  let encoder: { container: "mp4" | "webm"; videoCodec: VideoCodec } | null = null;
-  let audioCodec: "aac" | "opus" | null = null;
-  for (const c of combos) {
-    const [v, a] = await Promise.all([
-      canEncodeVideo(c.videoCodec, { width: W, height: H }).catch(() => false),
-      canEncodeAudio(c.audioCodec, { numberOfChannels: 2, sampleRate }).catch(() => false),
-    ]);
-    if (v && a) {
-      encoder = { container: c.container, videoCodec: c.videoCodec };
-      audioCodec = c.audioCodec;
-      break;
-    }
-  }
   const warnings: string[] = [];
-  if (!encoder) {
-    encoder = await chooseEncoder(W, H);
-    if (!encoder) throw new Error("Este navegador no puede crear vídeo. Prueba con Chrome actualizado.");
-    warnings.push("Este dispositivo no puede codificar audio: el vídeo no tendrá voz.");
-  }
+  const { encoder, audioCodec } = await pickAvEncoder(W, H, p.voice.sampleRate, warnings);
 
   const timeline = buildTimeline(p.scenes.map((s) => s.voiceDurationS));
   const total = timeline[timeline.length - 1].end;

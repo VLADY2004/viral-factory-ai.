@@ -30,6 +30,17 @@ export class MockLlmProvider implements LlmProvider {
           { text: "Escena simulada tres: el cierre.", query: "city" },
         ],
       };
+    } else if (task === "storyboard") {
+      out = {
+        tone: "fun",
+        voice: "divertido_h",
+        scenes: [
+          { say: "¿Y si te digo que esto es una prueba?", template: { type: "hook", title: "Prueba animada", emoji: "👀" }, highlight: ["prueba"] },
+          { say: "Primero, tres puntos clave.", template: { type: "checklist", title: "Puntos clave", items: ["Uno", "Dos", "Tres"] }, highlight: ["tres"] },
+          { say: "Más de cien personas ya lo usan.", template: { type: "number", value: 100, prefix: "+", suffix: "", label: "personas" }, highlight: ["cien"] },
+          { say: "¿Lo publicamos? Tú decides.", template: { type: "choice", question: "¿Publicar?", no: "Ahora no", yes: "Sí" }, highlight: ["decides"] },
+        ],
+      };
     } else {
       out = { title: "Título simulado", description: "Descripción simulada del vídeo.", hashtags: ["#prueba", "shorts"] };
     }

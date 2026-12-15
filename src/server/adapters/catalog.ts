@@ -102,6 +102,20 @@ export function providerCatalog(): ProviderInfo[] {
       ],
     },
     {
+      id: "gemini-tts",
+      kind: "voice",
+      name: "Voces naturales de Gemini (vídeo animado)",
+      isPaid: false,
+      phase: 3,
+      status: gemini ? "active" : "pending",
+      missing: gemini ? [] : ["GEMINI_API_KEY"],
+      howTo: [
+        "Usa la misma clave gratuita de Gemini (GEMINI_API_KEY): no hace falta otra.",
+        "Cada voz generada cuenta en tu límite diario de IA (Configuración). El nivel gratuito de Google también tiene su propio límite diario.",
+        "Solo se envía el texto del guion; nunca tus vídeos. Si se acaba el límite, el vídeo animado usa la voz gratuita del móvil.",
+      ],
+    },
+    {
       id: "youtube-publish",
       kind: "social",
       name: "Publicar en YouTube Shorts (OAuth)",

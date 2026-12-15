@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ChevronLeft, Clapperboard, Download, Wand2 } from "lucide-react";
+import { ChevronLeft, Clapperboard, Download, Sparkles, Wand2 } from "lucide-react";
 import { FlashNotice } from "@/components/flash";
 import { ActionForm, LocalTime, SubmitButton } from "@/components/forms";
 import { QcList } from "@/components/qc-list";
@@ -95,8 +95,11 @@ export default async function ContenidoPage({ params, searchParams }: PageProps<
             <CardTitle>Versiones del vídeo</CardTitle>
           </div>
           <div className="flex flex-wrap gap-2">
-            <ButtonLink href={`/biblioteca/${item.id}/editor`}>
+            <ButtonLink href={`/biblioteca/${item.id}/editor`} variant="secondary">
               <Wand2 className="size-4" aria-hidden /> Abrir editor
+            </ButtonLink>
+            <ButtonLink href={`/biblioteca/${item.id}/animado`}>
+              <Sparkles className="size-4" aria-hidden /> Vídeo animado
             </ButtonLink>
             <ButtonLink href={`/biblioteca/${item.id}/auto`} variant="secondary">
               <Clapperboard className="size-4" aria-hidden /> Vídeo automático
@@ -104,6 +107,7 @@ export default async function ContenidoPage({ params, searchParams }: PageProps<
             <VideoUpload userId={user.id} contentItemId={item.id} />
           </div>
           <Hint>
+            «Vídeo animado» crea un vídeo con animaciones, voz natural, música y efectos a partir del tema o del guion.
             «Vídeo automático» monta el guion con vídeos de archivo libres y voz sintética, sin grabar. El editor
             recorta, encuadra a 9:16 y añade subtítulos a un clip tuyo. También puedes subir un vídeo
             vertical ya terminado (máximo 50 MB). Cada versión es nueva e inmutable; las aprobaciones se asocian a una
@@ -133,7 +137,11 @@ export default async function ContenidoPage({ params, searchParams }: PageProps<
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="font-medium">Versión {v.version}</span>
                         {v.source === "editor" ? <Badge tone="accent">Editada</Badge> : null}
-                        {v.source === "auto" ? <Badge tone="accent">Automático · voz sintética</Badge> : null}
+                        {v.source === "auto" ? (
+                          <Badge tone="accent">
+                            {(v.edit_recipe as { kind?: string } | null)?.kind === "motion" ? "Animado" : "Automático"} · voz sintética
+                          </Badge>
+                        ) : null}
                         {v.captions ? <Badge>Subtítulos</Badge> : null}
                         {qc ? (
                           <Badge tone={qc.passed ? "ok" : "danger"}>{qc.passed ? "QC superado" : "QC no superado"}</Badge>
