@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
 import { ShieldCheck, ShieldAlert } from "lucide-react";
 import { ActionForm, SubmitButton } from "@/components/forms";
-import { Badge, Card, CardTitle, Hint, Input, Label, Notice, PageHeader } from "@/components/ui";
+import { Badge, Card, CardTitle, Hint, Input, Label, Notice, PageHeader, Select } from "@/components/ui";
 import { requireUser } from "@/lib/supabase/server";
 import { providerCatalog } from "@/server/adapters/catalog";
+import { llmConfigured } from "@/server/adapters/llm";
 import { FREE_MODE_CONFIRMATION } from "@/server/domain/free-mode";
 import { PLATFORM_LABEL } from "@/server/domain/workflow";
+import { updateAiSettings } from "../actions/ai";
 import { connectMockAccount, disconnectAccount, setFreeMode, updateProfile } from "../actions/settings";
 
 export const metadata: Metadata = { title: "Configuración" };
@@ -95,6 +97,40 @@ export default async function ConfiguracionPage() {
           </SubmitButton>
         </ActionForm>
         <Hint>La cuenta de prueba no contacta con YouTube: sirve para probar todo el flujo sin riesgo.</Hint>
+      </Card>
+
+      <Card>
+        <CardTitle>Asistente de IA</CardTitle>
+        <p className="mt-1 text-sm text-muted">
+          La IA solo propone borradores (ideas, guiones, títulos). Nunca aprueba ni publica nada.
+        </p>
+        {!llmConfigured() ? (
+          <div className="mt-3">
+            <Notice tone="info">
+              Gemini está pendiente de configurar (falta GEMINI_API_KEY). Mientras tanto, el modo manual funciona con
+              cualquier chat de IA gratuito.
+            </Notice>
+          </div>
+        ) : null}
+        <ActionForm action={updateAiSettings} className="mt-3 grid gap-3 sm:grid-cols-2">
+          <div>
+            <Label htmlFor="ai_provider">Proveedor</Label>
+            <Select id="ai_provider" name="ai_provider" defaultValue={settings?.ai_provider === "gemini" ? "gemini" : "manual"}>
+              <option value="manual">Manual (copiar y pegar)</option>
+              <option value="gemini">Google Gemini (gratuito)</option>
+            </Select>
+          </div>
+          <div>
+            <Label htmlFor="daily_ai_limit">Límite diario de usos</Label>
+            <Input id="daily_ai_limit" name="daily_ai_limit" type="number" min={0} max={500} defaultValue={Math.min(settings?.daily_ai_limit ?? 50, 500)} />
+            <Hint>Protege la cuota gratuita. 0 = IA automática desactivada.</Hint>
+          </div>
+          <div className="sm:col-span-2">
+            <SubmitButton variant="secondary" pendingText="Guardando…">
+              Guardar ajustes de IA
+            </SubmitButton>
+          </div>
+        </ActionForm>
       </Card>
 
       <Card>

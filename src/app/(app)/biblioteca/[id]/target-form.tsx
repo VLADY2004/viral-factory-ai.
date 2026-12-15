@@ -2,6 +2,7 @@ import { ActionForm, DateTimeField, SubmitButton } from "@/components/forms";
 import { Hint, Input, Label, Notice, Select, Textarea } from "@/components/ui";
 import { PLATFORM_LABEL, PRIVACY_LABEL } from "@/server/domain/workflow";
 import { saveTarget } from "../../actions/publishing";
+import { AiCopy } from "./ai-copy";
 
 export type TargetFormValues = {
   id?: string;
@@ -20,95 +21,158 @@ export function TargetForm({
   versions,
   accounts,
   values = {},
+  aiAutoAvailable = false,
 }: {
   contentItemId: string;
   versions: { id: string; version: number }[];
-  accounts: { id: string; platform: string; display_name: string; status: string }[];
+  accounts: {
+    id: string;
+    platform: string;
+    display_name: string;
+    status: string;
+  }[];
   values?: TargetFormValues;
+  aiAutoAvailable?: boolean;
 }) {
   const prefix = values.id ?? "nuevo";
   if (!accounts.length) {
     return (
       <Notice tone="info">
-        Para crear un destino necesitas una cuenta. Ve a <strong>Configuración</strong> y conecta una cuenta de
-        prueba (simulada).
+        Para crear un destino necesitas una cuenta. Ve a{" "}
+        <strong>Configuración</strong> y conecta una cuenta de prueba
+        (simulada).
       </Notice>
     );
   }
   if (!versions.length) {
-    return <Notice tone="info">Sube una versión que supere el control de calidad para poder publicarla.</Notice>;
+    return (
+      <Notice tone="info">
+        Sube una versión que supere el control de calidad para poder publicarla.
+      </Notice>
+    );
   }
   return (
-    <ActionForm action={saveTarget} className="space-y-4">
-      <input type="hidden" name="id" value={values.id ?? ""} />
-      <input type="hidden" name="content_item_id" value={contentItemId} />
-      {values.status === "approved" ? (
-        <Notice tone="warn">
-          Este destino está aprobado. Si cambias cualquier dato, la aprobación se invalidará y tendrás que volver a
-          aprobarlo.
-        </Notice>
-      ) : null}
-      <div className="grid gap-4 sm:grid-cols-2">
-        <div>
-          <Label htmlFor={`${prefix}-version`}>Versión del vídeo</Label>
-          <Select id={`${prefix}-version`} name="asset_version_id" defaultValue={values.asset_version_id ?? versions[0].id}>
-            {versions.map((v) => (
-              <option key={v.id} value={v.id}>
-                Versión {v.version}
-              </option>
-            ))}
-          </Select>
+    <div className="space-y-4">
+      <AiCopy
+        itemId={contentItemId}
+        prefix={prefix}
+        autoAvailable={aiAutoAvailable}
+      />
+      <ActionForm action={saveTarget} className="space-y-4">
+        <input type="hidden" name="id" value={values.id ?? ""} />
+        <input type="hidden" name="content_item_id" value={contentItemId} />
+        {values.status === "approved" ? (
+          <Notice tone="warn">
+            Este destino está aprobado. Si cambias cualquier dato, la aprobación
+            se invalidará y tendrás que volver a aprobarlo.
+          </Notice>
+        ) : null}
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div>
+            <Label htmlFor={`${prefix}-version`}>Versión del vídeo</Label>
+            <Select
+              id={`${prefix}-version`}
+              name="asset_version_id"
+              defaultValue={values.asset_version_id ?? versions[0].id}
+            >
+              {versions.map((v) => (
+                <option key={v.id} value={v.id}>
+                  Versión {v.version}
+                </option>
+              ))}
+            </Select>
+          </div>
+          <div>
+            <Label htmlFor={`${prefix}-account`}>Cuenta</Label>
+            <Select
+              id={`${prefix}-account`}
+              name="social_account_id"
+              defaultValue={values.social_account_id ?? accounts[0].id}
+            >
+              {accounts.map((a) => (
+                <option key={a.id} value={a.id}>
+                  {PLATFORM_LABEL[a.platform]} · {a.display_name}
+                </option>
+              ))}
+            </Select>
+          </div>
         </div>
         <div>
-          <Label htmlFor={`${prefix}-account`}>Cuenta</Label>
-          <Select id={`${prefix}-account`} name="social_account_id" defaultValue={values.social_account_id ?? accounts[0].id}>
-            {accounts.map((a) => (
-              <option key={a.id} value={a.id}>
-                {PLATFORM_LABEL[a.platform]} · {a.display_name}
-              </option>
-            ))}
-          </Select>
-        </div>
-      </div>
-      <div>
-        <Label htmlFor={`${prefix}-title`}>Título</Label>
-        <Input id={`${prefix}-title`} name="title" required maxLength={100} defaultValue={values.title ?? ""} />
-      </div>
-      <div>
-        <Label htmlFor={`${prefix}-caption`}>Descripción / caption</Label>
-        <Textarea id={`${prefix}-caption`} name="caption" rows={4} maxLength={5000} defaultValue={values.caption ?? ""} />
-      </div>
-      <div>
-        <Label htmlFor={`${prefix}-tags`}>Etiquetas</Label>
-        <Input id={`${prefix}-tags`} name="tags" defaultValue={(values.tags ?? []).join(", ")} placeholder="fitness, gimnasio, consejos" />
-        <Hint>Separadas por comas.</Hint>
-      </div>
-      <div className="grid gap-4 sm:grid-cols-2">
-        <div>
-          <Label htmlFor={`${prefix}-privacy`}>Privacidad</Label>
-          <Select id={`${prefix}-privacy`} name="privacy" defaultValue={values.privacy ?? "private"}>
-            {Object.entries(PRIVACY_LABEL).map(([v, l]) => (
-              <option key={v} value={v}>
-                {l}
-              </option>
-            ))}
-          </Select>
-          <Hint>Recomendado: privado. Lo haces público tú desde la app de la red.</Hint>
+          <Label htmlFor={`${prefix}-title`}>Título</Label>
+          <Input
+            id={`${prefix}-title`}
+            name="title"
+            required
+            maxLength={100}
+            defaultValue={values.title ?? ""}
+          />
         </div>
         <div>
-          <Label htmlFor={`${prefix}-date`}>Fecha programada (opcional)</Label>
-          <DateTimeField id={`${prefix}-date`} name="scheduled_at" defaultValue={values.scheduled_at} />
-          <Hint>Vacío = se publica cuando pulses «Publicar» tras aprobarlo.</Hint>
+          <Label htmlFor={`${prefix}-caption`}>Descripción / caption</Label>
+          <Textarea
+            id={`${prefix}-caption`}
+            name="caption"
+            rows={4}
+            maxLength={5000}
+            defaultValue={values.caption ?? ""}
+          />
         </div>
-      </div>
-      <div className="flex flex-wrap gap-2">
-        <SubmitButton name="intent" value="review" pendingText="Enviando…">
-          Enviar a aprobación
-        </SubmitButton>
-        <SubmitButton name="intent" value="draft" variant="secondary" pendingText="Guardando…">
-          Guardar borrador
-        </SubmitButton>
-      </div>
-    </ActionForm>
+        <div>
+          <Label htmlFor={`${prefix}-tags`}>Etiquetas</Label>
+          <Input
+            id={`${prefix}-tags`}
+            name="tags"
+            defaultValue={(values.tags ?? []).join(", ")}
+            placeholder="fitness, gimnasio, consejos"
+          />
+          <Hint>Separadas por comas.</Hint>
+        </div>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div>
+            <Label htmlFor={`${prefix}-privacy`}>Privacidad</Label>
+            <Select
+              id={`${prefix}-privacy`}
+              name="privacy"
+              defaultValue={values.privacy ?? "private"}
+            >
+              {Object.entries(PRIVACY_LABEL).map(([v, l]) => (
+                <option key={v} value={v}>
+                  {l}
+                </option>
+              ))}
+            </Select>
+            <Hint>
+              Recomendado: privado. Lo haces público tú desde la app de la red.
+            </Hint>
+          </div>
+          <div>
+            <Label htmlFor={`${prefix}-date`}>
+              Fecha programada (opcional)
+            </Label>
+            <DateTimeField
+              id={`${prefix}-date`}
+              name="scheduled_at"
+              defaultValue={values.scheduled_at}
+            />
+            <Hint>
+              Vacío = se publica cuando pulses «Publicar» tras aprobarlo.
+            </Hint>
+          </div>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <SubmitButton name="intent" value="review" pendingText="Enviando…">
+            Enviar a aprobación
+          </SubmitButton>
+          <SubmitButton
+            name="intent"
+            value="draft"
+            variant="secondary"
+            pendingText="Guardando…"
+          >
+            Guardar borrador
+          </SubmitButton>
+        </div>
+      </ActionForm>
+    </div>
   );
 }

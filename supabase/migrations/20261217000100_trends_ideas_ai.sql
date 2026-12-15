@@ -15,8 +15,9 @@ alter table public.trends
   add column comments      bigint check (comments >= 0),
   add column tags          text[] not null default '{}' check (cardinality(tags) <= 30);
 
-create unique index trends_unique_video on public.trends (owner_id, source, region, external_id)
-  where external_id is not null;
+-- Un mismo vídeo solo aparece una vez por región (se actualizan sus cifras al refrescar).
+-- Sin WHERE para que sirva de destino a "upsert"; las filas sin external_id no chocan (NULL ≠ NULL).
+create unique index trends_unique_video on public.trends (owner_id, source, region, external_id);
 
 -- -----------------------------------------------------------------------------
 -- Ideas: hook propuesto, origen y la pieza en la que se convirtió.

@@ -1,22 +1,20 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ChevronRight, History, ListTodo, Settings } from "lucide-react";
+import { ChevronRight, History, Lightbulb, ListTodo, Settings, TrendingUp } from "lucide-react";
 import { Badge, Card, CardTitle, PageHeader } from "@/components/ui";
 import { signOut } from "../actions/auth";
 
 export const metadata: Metadata = { title: "Más" };
 
 const LINKS = [
+  { href: "/tendencias", label: "Tendencias de YouTube", icon: TrendingUp },
+  { href: "/ideas", label: "Ideas", icon: Lightbulb },
   { href: "/cola", label: "Cola de trabajos", icon: ListTodo },
   { href: "/actividad", label: "Actividad y auditoría", icon: History },
   { href: "/configuracion", label: "Configuración", icon: Settings },
 ];
 
 const UPCOMING = [
-  { name: "Estudio de edición en el móvil (FFmpeg.wasm) y subtítulos (Whisper)", phase: 2 },
-  { name: "Compartir clips desde la galería de Android", phase: 2 },
-  { name: "Tendencias de YouTube e ideas", phase: 3 },
-  { name: "Hooks y captions con IA gratuita", phase: 3 },
   { name: "Publicación real en YouTube Shorts (privado)", phase: 4 },
   { name: "Calendario y analíticas con aprendizaje", phase: 5 },
 ];

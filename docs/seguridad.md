@@ -21,6 +21,12 @@
 | Roles | `owner`, `admin`, `editor`, `reviewer` y `viewer`; solo `owner`, `admin` y `reviewer` aprueban; el usuario no puede cambiar su rol | pgTAP |
 | Nunca gastar sin autorización | Modo gratuito activo por defecto: triggers rechazan proveedores y trabajos de pago; desactivarlo exige escribir `DESACTIVAR` y queda auditado | pgTAP |
 | Auditoría | `audit_log` de solo inserción (triggers bloquean UPDATE, DELETE y TRUNCATE) | pgTAP |
+| La IA solo propone borradores | Las respuestas (Gemini o pegadas en modo manual) se validan con Zod (JSON con formato fijo y límites de longitud) y solo rellenan campos; guardar sigue las reglas de siempre y un cambio en un destino aprobado invalida la aprobación | Vitest y E2E |
+| Inyección de instrucciones (*prompt injection*) | Títulos de tendencias, temas y guiones van dentro de `<datos>` (se eliminan etiquetas que intenten cerrarlo y caracteres de control) y el prompt indica que son datos, no órdenes. Aunque la IA obedeciera, no tiene herramientas: solo devuelve texto | Vitest |
+| Límite diario de IA | `reserve_ai_call()` bloquea la fila de ajustes y cuenta los usos de hoy antes de llamar; el cliente no puede insertar ni borrar en `ai_usage`; el lector no puede usar IA | pgTAP |
+| Claves de Google | Solo en variables de entorno del servidor; se envían en la cabecera `x-goog-api-key`, nunca en la URL (no aparecen en registros) | Vitest |
+| Contenido externo | Miniaturas solo de `i*.ytimg.com` (comprobado en el código y con un `CHECK` en la base de datos); enlaces a YouTube con `rel="noreferrer noopener"` | pgTAP |
+| Proveedores simulados | `VFA_FAKE_PROVIDERS=1` solo funciona fuera de Vercel | Vitest |
 | Sin contraseñas sociales | Solo OAuth (fase 4); los tokens se guardarán en Supabase Vault (`token_secret_id`) | (fase 4) |
 | Cron protegido | `Authorization: Bearer <CRON_SECRET>` con comparación en tiempo constante; sin secreto, deniega | Vitest y E2E |
 | Clave secreta solo en el servidor | `src/lib/supabase/admin.ts` importa `server-only`; solo la usan el publicador, la cola y el alta de cuentas | revisión |

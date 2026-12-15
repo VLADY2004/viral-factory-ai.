@@ -32,7 +32,7 @@ export function ActionForm({
   );
 }
 
-export function ResultNotice({ state }: { state: ActionResult }) {
+export function ResultNotice({ state }: { state: ActionResult<unknown> }) {
   if (!state.ok) {
     return (
       <div className="mt-3" role="alert">

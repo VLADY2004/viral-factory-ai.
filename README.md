@@ -4,15 +4,18 @@ PWA *mobile-first*, en español e instalable en Android, para **editar, revisar,
 
 > **Regla de oro:** nada se publica sin una aprobación humana explícita, ligada a la versión exacta del archivo, el título, la descripción, las etiquetas, la plataforma, la cuenta, la privacidad y la fecha. Si cualquiera de esos datos cambia, la aprobación se invalida sola.
 
-## Estado actual: fases 0, 1 y 2
+## Estado actual: fases 0 a 3
 
 | Funciona y está probado | Todavía no (fase prevista) |
 |---|---|
-| Registro e inicio de sesión (Supabase Auth) | Tendencias reales e IA gratuita (Gemini u Ollama) (3) |
-| Panel de inicio, biblioteca y versiones inmutables con hash SHA-256 | **Publicación real en YouTube** mediante OAuth (4) |
-| **Editor en el móvil** (fase 2): recorte, encuadre 9:16 arrastrando, exportación MP4/H.264 en el dispositivo | Calendario y analíticas con aprendizaje (5) |
-| **Subtítulos automáticos con Whisper** en el dispositivo (fase 2), editables, con estilo y descarga `.srt` | Instagram y TikTok (6, opcional) |
-| **Compartir desde la galería de Android** (fase 2) con la app instalada | Despliegue (**solo con tu autorización**) |
+| Registro e inicio de sesión (Supabase Auth) | **Publicación real en YouTube** mediante OAuth (4) |
+| Panel de inicio, biblioteca y versiones inmutables con hash SHA-256 | Calendario y analíticas con aprendizaje (5) |
+| **Editor en el móvil** (fase 2): recorte, encuadre 9:16 arrastrando, exportación MP4/H.264 en el dispositivo | Instagram y TikTok (6, opcional) |
+| **Subtítulos automáticos con Whisper** en el dispositivo (fase 2), editables, con estilo y descarga `.srt` | Ollama (IA local) como alternativa a Gemini |
+| **Compartir desde la galería de Android** (fase 2) con la app instalada | |
+| **Tendencias reales de YouTube** (fase 3) por país y categoría, sin duplicados, con filtro de cortos | |
+| **Ideas, guion + 5 hooks y título/descripción/hashtags con IA** (fase 3): Gemini gratuito o modo manual | |
+| Límite diario de IA aplicado en la base de datos | |
 | El servidor mide cada vídeo (formato, duración, resolución, códecs) y solo él registra versiones y QC | |
 | Control de calidad automático (9:16, duración, tamaño, resolución, códec, audio) | |
 | Sala de aprobación con huella e invalidación automática | |
@@ -29,13 +32,22 @@ PWA *mobile-first*, en español e instalable en Android, para **editar, revisar,
 - Cada versión editada guarda su **receta** (recorte, encuadre, estilo) y sus subtítulos. Como los subtítulos van incrustados, cualquier corrección produce un archivo distinto y obliga a aprobar de nuevo.
 - **Compartir desde Android:** el `share_target` del manifest envía el vídeo al service worker, que lo guarda solo en IndexedDB (se descarta a la hora) y abre «Clip compartido». Solo funciona con la app **instalada desde HTTPS**, es decir, después de desplegarla.
 
-**Las cuentas sociales son simuladas.** Ninguna integración real está conectada ni se ha probado contra YouTube, Instagram o TikTok. En la pantalla de configuración, cada integración aparece como «pendiente de configuración», con los pasos para obtener su clave gratuita (ver [docs/obtener-claves-gratis.md](docs/obtener-claves-gratis.md)).
+### Tendencias e IA (fase 3)
+
+- **Tendencias:** YouTube Data API v3 (`videos.list`, `chart=mostPopular`), 1 unidad de cuota por consulta de las 10 000 diarias gratuitas. La clave va en la cabecera `x-goog-api-key`, nunca en la URL. **Probado con una clave real** (México: 50 vídeos, 15 de ellos de 3 minutos o menos).
+- **IA automática:** Google Gemini por su API REST oficial (`generateContent` con salida JSON). Modelo por defecto `gemini-flash-latest`, cambiable con `GEMINI_MODEL`. **Todavía no probado con una clave real**: hasta entonces solo se ha verificado con respuestas simuladas.
+- **Modo manual (siempre gratis):** la app te da el texto para pegarlo en cualquier chat de IA y tú pegas la respuesta. Se valida igual que la de Gemini.
+- **Seguridad de la IA:** los textos de terceros (tendencias, guiones) van delimitados como datos, no como órdenes; la respuesta debe ser JSON con un formato fijo y límites de longitud (Zod); el resultado es solo un **borrador** que tú revisas y guardas. La IA nunca aprueba ni publica, y cualquier texto que cambies en un destino aprobado invalida la aprobación.
+- **Límite diario:** `reserve_ai_call()` cuenta y reserva cada uso de forma atómica en la base de datos; el navegador no puede escribir en `ai_usage`. Se configura en *Configuración → Asistente de IA*.
+- **Pruebas sin claves:** `VFA_FAKE_PROVIDERS=1` activa proveedores simulados en local y en CI. Nunca se activan en Vercel.
+
+**Las cuentas sociales son simuladas.** La publicación todavía no se ha conectado ni probado contra YouTube, Instagram o TikTok. En la pantalla de configuración, cada integración aparece como «pendiente de configuración», con los pasos para obtener su clave gratuita (ver [docs/obtener-claves-gratis.md](docs/obtener-claves-gratis.md)).
 
 ## Requisitos
 
 - Node.js 22 o superior.
 - Docker, solo para ejecutar Supabase en local.
-- No necesitas ninguna cuenta ni clave para probar el MVP.
+- No necesitas ninguna cuenta ni clave para probar la app en local (las tendencias y la IA usan el modo manual o, en pruebas, proveedores simulados).
 
 ## Arranque rápido (todo en local)
 
@@ -56,7 +68,7 @@ Entra con **demo@viralfactory.local / Demo12345**. Los datos de demostración in
 
 Para reiniciar los datos: `npm run db:reset && npm run seed`.
 
-Para instalarla en Android hace falta HTTPS, es decir, desplegarla. **No se ha desplegado nada.** Ese paso se hará solo cuando lo autorices.
+La app está desplegada en Vercel (con tu autorización) y Supabase en la nube; cada cambio que se fusiona en `main` se publica solo.
 
 ## Scripts
 
@@ -74,9 +86,9 @@ Para instalarla en Android hace falta HTTPS, es decir, desplegarla. **No se ha d
 
 ## Pruebas (resultado actual)
 
-- **Base de datos (pgTAP): 53/53.** Cubre aislamiento entre usuarios, huella y su normalización, invalidación al cambiar caption, fecha o archivo, aprobación de un solo uso, bloqueo de duplicados, caducidad, auditoría inmutable, versiones inmutables, modo gratuito, rol lector y rol anónimo. Fase 2: el cliente no puede crear versiones ni informes de QC, registro atómico desde el servidor, versión de origen de la misma pieza, subtítulos privados e inmutables.
-- **Unitarias (Vitest): 45/45.** Control de calidad (incluidos códecs y audio), medición del vídeo en el servidor, encuadre 9:16, recorte, subtítulos (normalizar, ajustar al recorte, dividir, SRT/VTT), receta de edición, publicador, seguridad del cron y máquina de estados.
-- **E2E (Playwright, Android emulado): 11/11.** Fase 1 más: editor (clip horizontal → 9:16 con subtítulo → versión editada con QC y `.srt`), **transcripción real con Whisper**, compartir desde Android a través del service worker, y que el servidor nunca acepta el vídeo compartido directamente.
+- **Base de datos (pgTAP): 66/66.** Cubre aislamiento entre usuarios, huella y su normalización, invalidación al cambiar caption, fecha o archivo, aprobación de un solo uso, bloqueo de duplicados, caducidad, auditoría inmutable, versiones inmutables, modo gratuito, rol lector y rol anónimo. Fase 2: el cliente no puede crear versiones ni informes de QC, registro atómico desde el servidor, versión de origen de la misma pieza, subtítulos privados e inmutables. Fase 3: límite diario de IA atómico, el cliente no puede escribir ni borrar `ai_usage`, el lector no usa IA, tendencias sin duplicados y miniaturas solo del CDN de YouTube.
+- **Unitarias (Vitest): 60/60.** Control de calidad (incluidos códecs y audio), medición del vídeo en el servidor, encuadre 9:16, recorte, subtítulos (normalizar, ajustar al recorte, dividir, SRT/VTT), receta de edición, publicador, seguridad del cron y máquina de estados. Fase 3: prompts (datos delimitados), validación de respuestas de IA, adaptadores de YouTube y Gemini con errores simulados (cuota, 404, bloqueos) y que la clave nunca va en la URL.
+- **E2E (Playwright, Android emulado): 14/14.** Fase 1 más: editor (clip horizontal → 9:16 con subtítulo → versión editada con QC y `.srt`), **transcripción real con Whisper**, compartir desde Android a través del service worker, y que el servidor nunca acepta el vídeo compartido directamente. Fase 3: tendencias → ideas con IA → pieza → guion; modo manual con respuesta errónea y correcta; sugerir título y descripción sin guardar.
 
 La CI (`.github/workflows/ci.yml`) ejecuta todo esto en cada push. No despliega nada.
 
@@ -89,6 +101,7 @@ src/
                       cola, actividad, configuracion, mas
     (app)/biblioteca/[id]/editor/   editor en el dispositivo (fase 2)
     (app)/compartir/  clip recibido desde «Compartir» de Android
+    (app)/tendencias, (app)/ideas   tendencias de YouTube e ideas (fase 3)
     (app)/actions/    Server Actions validadas con Zod
     api/subtitulos/   descarga .srt de una versión (RLS)
     compartir/recibir respaldo del share target (no acepta el archivo)
@@ -100,7 +113,8 @@ src/
   lib/media/          encuadre, receta, subtítulos, exportación (Mediabunny), Whisper (worker)
   server/
     domain/           máquina de estados, control de calidad, etiquetas
-    adapters/         adaptadores intercambiables (redes sociales, catálogo de proveedores)
+    adapters/         adaptadores intercambiables (redes sociales, IA, tendencias, catálogo)
+    ai/               prompts, esquemas de respuesta y ejecución con límite diario
     jobs/             cola y publicador
     security/         hash, comparación segura, autorización del cron
     media/            medición del vídeo en el servidor
