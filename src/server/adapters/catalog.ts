@@ -3,7 +3,7 @@ import { serverEnv } from "@/lib/env";
 // Catálogo de proveedores de la versión gratuita. Ninguno es de pago.
 // Si falta una clave, el proveedor aparece como "pendiente" con instrucciones para obtenerla.
 
-export type ProviderKind = "llm" | "trends" | "social";
+export type ProviderKind = "llm" | "trends" | "stock" | "voice" | "social";
 export type ProviderInfo = {
   id: string;
   kind: ProviderKind;
@@ -18,6 +18,7 @@ export type ProviderInfo = {
 export function providerCatalog(): ProviderInfo[] {
   const gemini = serverEnv.geminiApiKey();
   const ytKey = serverEnv.youtubeApiKey();
+  const pixabayKey = serverEnv.pixabayApiKey();
   const ytOAuth = serverEnv.youtubeOAuthClientId() && serverEnv.youtubeOAuthClientSecret();
 
   return [
@@ -70,6 +71,34 @@ export function providerCatalog(): ProviderInfo[] {
         "Activa “YouTube Data API v3” y crea una clave de API.",
         "Restringe la clave a esa API y guárdala como YOUTUBE_API_KEY (tipo Secret) en Vercel.",
         "No hace falta tarjeta: no aceptes la prueba de pago de Google Cloud.",
+      ],
+    },
+    {
+      id: "pixabay",
+      kind: "stock",
+      name: "Vídeos de archivo de Pixabay",
+      isPaid: false,
+      phase: 3,
+      status: pixabayKey ? "active" : "pending",
+      missing: pixabayKey ? [] : ["PIXABAY_API_KEY"],
+      howTo: [
+        "Crea una cuenta gratuita en pixabay.com (sin tarjeta).",
+        "Con la sesión iniciada, abre pixabay.com/api/docs: en el apartado “Parameters”, junto a “key”, aparece tu clave.",
+        "Guárdala como PIXABAY_API_KEY (tipo Secret) en Vercel.",
+        "Los vídeos se pueden usar gratis, también en redes sociales, sin citar al autor (licencia de contenido de Pixabay).",
+      ],
+    },
+    {
+      id: "piper",
+      kind: "voice",
+      name: "Voz sintética Piper (en tu móvil)",
+      isPaid: false,
+      phase: 3,
+      status: "active",
+      missing: [],
+      howTo: [
+        "No necesita clave: la voz se genera en tu dispositivo.",
+        "La primera vez descarga la voz elegida (unos 60 MB) desde Hugging Face y la guarda en el móvil.",
       ],
     },
     {

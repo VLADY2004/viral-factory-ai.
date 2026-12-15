@@ -6,10 +6,10 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/supabase/database.types";
 import { getLlmProvider, LlmError } from "@/server/adapters/llm";
-import { buildPrompt, type CopyInput, type IdeasInput, type ScriptInput } from "./prompts";
+import { buildPrompt, type CopyInput, type IdeasInput, type ScenesInput, type ScriptInput } from "./prompts";
 import { AiOutputError, parseAiOutput, type AiOutput, type AiTask } from "./schemas";
 
-type Inputs = { ideas: IdeasInput; script: ScriptInput; copy: CopyInput };
+type Inputs = { ideas: IdeasInput; script: ScriptInput; copy: CopyInput; scenes: ScenesInput };
 
 export type AiRunResult<T extends AiTask> = { ok: true; data: AiOutput<T> } | { ok: false; error: string };
 

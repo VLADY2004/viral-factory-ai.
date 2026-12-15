@@ -15,7 +15,7 @@ export type CaptionSegment = z.infer<typeof segmentSchema>;
 
 export const captionSchema = z.object({
   language: z.string().regex(/^[a-z]{2}(-[A-Z]{2})?$/),
-  source: z.enum(["whisper", "manual"]),
+  source: z.enum(["whisper", "manual", "tts"]),
   edited: z.boolean(),
   segments: z.array(segmentSchema).min(1).max(MAX_SEGMENTS),
 });

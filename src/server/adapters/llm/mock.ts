@@ -22,6 +22,14 @@ export class MockLlmProvider implements LlmProvider {
         script: "Guion simulado. Primero, el gancho. Después, tres puntos. Al final, una llamada a la acción.",
         hooks: ["Hook simulado A", "Hook simulado B", "Hook simulado C", "Hook simulado D", "Hook simulado E"],
       };
+    } else if (task === "scenes") {
+      out = {
+        scenes: [
+          { text: "Escena simulada uno: el gancho.", query: "forest" },
+          { text: "Escena simulada dos: el desarrollo.", query: "ocean" },
+          { text: "Escena simulada tres: el cierre.", query: "city" },
+        ],
+      };
     } else {
       out = { title: "Título simulado", description: "Descripción simulada del vídeo.", hashtags: ["#prueba", "shorts"] };
     }
