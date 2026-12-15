@@ -21,7 +21,7 @@ export default defineConfig({
   webServer: {
     command: "npm run start",
     // IA y tendencias simuladas (nunca se activan en Vercel). No gastan cuota ni necesitan claves.
-    env: { VFA_FAKE_PROVIDERS: "1" },
+    env: { VFA_FAKE_PROVIDERS: "1", E2E_PIPER: process.env.E2E_PIPER ?? "" },
     url: "http://localhost:3000/login",
     reuseExistingServer: true,
     timeout: 120_000,

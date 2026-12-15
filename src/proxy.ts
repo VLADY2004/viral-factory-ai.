@@ -49,7 +49,7 @@ export async function proxy(request: NextRequest) {
 
 export const config = {
   matcher: [
-    // Todo salvo estáticos, PWA y el endpoint del cron (que usa su propio secreto).
-    "/((?!_next/static|_next/image|api/cron|favicon.ico|manifest.webmanifest|sw.js|icons/|.*\\.(?:png|svg|jpg|webp|ico)$).*)",
+    // Todo salvo estáticos, PWA, motores WebAssembly públicos y el endpoint del cron (que usa su propio secreto).
+    "/((?!_next/static|_next/image|api/cron|favicon.ico|manifest.webmanifest|sw.js|icons/|vendor/|piper-phonemize.worker.js|.*\\.(?:png|svg|jpg|webp|ico)$).*)",
   ],
 };

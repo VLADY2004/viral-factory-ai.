@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ChevronLeft, Download, Wand2 } from "lucide-react";
+import { ChevronLeft, Clapperboard, Download, Wand2 } from "lucide-react";
 import { FlashNotice } from "@/components/flash";
 import { ActionForm, LocalTime, SubmitButton } from "@/components/forms";
 import { QcList } from "@/components/qc-list";
@@ -98,10 +98,14 @@ export default async function ContenidoPage({ params, searchParams }: PageProps<
             <ButtonLink href={`/biblioteca/${item.id}/editor`}>
               <Wand2 className="size-4" aria-hidden /> Abrir editor
             </ButtonLink>
+            <ButtonLink href={`/biblioteca/${item.id}/auto`} variant="secondary">
+              <Clapperboard className="size-4" aria-hidden /> Vídeo automático
+            </ButtonLink>
             <VideoUpload userId={user.id} contentItemId={item.id} />
           </div>
           <Hint>
-            El editor recorta, encuadra a 9:16 y añade subtítulos en tu dispositivo. También puedes subir un vídeo
+            «Vídeo automático» monta el guion con vídeos de archivo libres y voz sintética, sin grabar. El editor
+            recorta, encuadra a 9:16 y añade subtítulos a un clip tuyo. También puedes subir un vídeo
             vertical ya terminado (máximo 50 MB). Cada versión es nueva e inmutable; las aprobaciones se asocian a una
             versión concreta.
           </Hint>
@@ -129,6 +133,7 @@ export default async function ContenidoPage({ params, searchParams }: PageProps<
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="font-medium">Versión {v.version}</span>
                         {v.source === "editor" ? <Badge tone="accent">Editada</Badge> : null}
+                        {v.source === "auto" ? <Badge tone="accent">Automático · voz sintética</Badge> : null}
                         {v.captions ? <Badge>Subtítulos</Badge> : null}
                         {qc ? (
                           <Badge tone={qc.passed ? "ok" : "danger"}>{qc.passed ? "QC superado" : "QC no superado"}</Badge>
@@ -150,7 +155,13 @@ export default async function ContenidoPage({ params, searchParams }: PageProps<
                           className="inline-flex items-center gap-1 text-xs text-accent hover:underline"
                         >
                           <Download className="size-3" aria-hidden /> Subtítulos .srt
-                          {v.captions.source === "whisper" ? (v.captions.edited ? " (Whisper, corregidos)" : " (Whisper)") : " (manuales)"}
+                          {v.captions.source === "whisper"
+                            ? v.captions.edited
+                              ? " (Whisper, corregidos)"
+                              : " (Whisper)"
+                            : v.captions.source === "tts"
+                              ? " (del guion)"
+                              : " (manuales)"}
                         </a>
                       ) : null}
                     </div>
