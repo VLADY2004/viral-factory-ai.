@@ -72,3 +72,24 @@ export function parseAiOutput<T extends AiTask>(task: T, raw: string): AiOutput<
 }
 
 export class AiOutputError extends Error {}
+
+const SCHEMA_KEYS_TO_DROP = new Set([
+  "$schema", "maxLength", "minLength", "maxItems", "minItems", "minimum", "maximum",
+  "exclusiveMinimum", "exclusiveMaximum", "pattern", "additionalProperties", "format",
+]);
+function simplify(node: unknown): unknown {
+  if (Array.isArray(node)) return node.map(simplify);
+  if (node && typeof node === "object")
+    return Object.fromEntries(
+      Object.entries(node).filter(([k]) => !SCHEMA_KEYS_TO_DROP.has(k)).map(([k, v]) => [k, simplify(v)]),
+    );
+  return node;
+}
+
+/**
+ * Esquema JSON simplificado (solo forma y valores permitidos) que se pide a Gemini como «salida estructurada»:
+ * evita respuestas con JSON roto. Los límites de longitud se siguen comprobando con Zod al recibirla.
+ */
+export function responseSchemaFor(task: AiTask): object {
+  return simplify(z.toJSONSchema(AI_TASKS[task].schema, { io: "input", target: "draft-7" })) as object;
+}

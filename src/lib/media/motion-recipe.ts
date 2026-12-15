@@ -22,18 +22,19 @@ export type Tone = keyof typeof TONES;
 export const toneSchema = z.enum(Object.keys(TONES) as [Tone, ...Tone[]]);
 
 // ---------------------------------------------------------------------------
-// Voces de Gemini (voces predefinidas de Google; el estilo se pide en el texto)
+// Voces de Gemini (voces predefinidas de Google; el estilo se pide en el texto).
+// El estilo no lleva «:»: con dos puntos, algunas voces leían la indicación en voz alta.
 // ---------------------------------------------------------------------------
 export const VOICE_PRESETS = {
-  divertido_h: { label: "Divertido (hombre)", voice: "Puck", gender: "h", style: "un creador de TikTok latinoamericano: divertido, con mucha energía, sonriendo, con ritmo rápido y natural, como si se lo contaras a un amigo" },
+  divertido_h: { label: "Divertido (hombre)", voice: "Puck", gender: "h", style: "un creador de TikTok latinoamericano, divertido, con mucha energía, sonriendo, con ritmo rápido y natural, como si se lo contaras a un amigo" },
   divertida_m: { label: "Divertida (mujer)", voice: "Leda", gender: "m", style: "una creadora de TikTok muy divertida y alegre, con energía y ritmo rápido" },
   energico_h: { label: "Muy emocionado (hombre)", voice: "Fenrir", gender: "h", style: "alguien muy emocionado y entusiasta que no puede creer lo que cuenta, ritmo rápido" },
   calida_m: { label: "Cercana (mujer)", voice: "Sulafat", gender: "m", style: "una amiga cálida y cercana que explica algo útil con una sonrisa, ritmo ágil" },
-  narrador_h: { label: "Narrador serio (hombre)", voice: "Charon", gender: "h", style: "un narrador de documental: voz grave, seria, clara y pausada" },
-  narradora_m: { label: "Presentadora (mujer)", voice: "Kore", gender: "m", style: "una presentadora de noticias: firme, clara y segura" },
-  miedo_h: { label: "Miedo, voz grave (hombre)", voice: "Algenib", gender: "h", style: "un cuento de miedo: voz grave y tenebrosa, despacio y con mucho suspense" },
-  misterio_m: { label: "Misterio, susurro (mujer)", voice: "Despina", gender: "m", style: "una historia de misterio: casi susurrando, intrigante, con pausas de suspense" },
-  epico_h: { label: "Épico (hombre)", voice: "Orus", gender: "h", style: "el tráiler de una película épica: voz potente, inspiradora y con emoción" },
+  narrador_h: { label: "Narrador serio (hombre)", voice: "Charon", gender: "h", style: "un narrador de documental, con voz grave, seria, clara y pausada" },
+  narradora_m: { label: "Presentadora (mujer)", voice: "Kore", gender: "m", style: "una presentadora de noticias, firme, clara y segura" },
+  miedo_h: { label: "Miedo, voz grave (hombre)", voice: "Algenib", gender: "h", style: "un cuento de miedo, con voz grave y tenebrosa, despacio y con mucho suspense" },
+  misterio_m: { label: "Misterio, susurro (mujer)", voice: "Despina", gender: "m", style: "una historia de misterio, casi susurrando, intrigante, con pausas de suspense" },
+  epico_h: { label: "Épico (hombre)", voice: "Orus", gender: "h", style: "el tráiler de una película épica, con voz potente, inspiradora y con emoción" },
 } as const;
 export type VoicePresetId = keyof typeof VOICE_PRESETS;
 export const voicePresetSchema = z.enum(Object.keys(VOICE_PRESETS) as [VoicePresetId, ...VoicePresetId[]]);
@@ -231,4 +232,66 @@ export function normWord(w: string): string {
 
 function round3(n: number) {
   return Math.round(n * 1000) / 1000;
+}
+
+// ---------------------------------------------------------------------------
+// Guion visual sin IA: reparte el guion en frases y elige plantillas sencillas
+// ---------------------------------------------------------------------------
+function clip(s: string, max: number): string {
+  const t = s.replace(/\s+/g, " ").trim();
+  if (t.length <= max) return t;
+  const cut = t.slice(0, max - 1);
+  const sp = cut.lastIndexOf(" ");
+  return `${(sp > max * 0.5 ? cut.slice(0, sp) : cut).replace(/[,;:.]$/, "")}…`;
+}
+
+/** Plantilla por defecto de un tipo, rellenada a partir de lo que dice la escena. */
+export function defaultTemplate(type: TemplateType, say: string): SceneTemplate {
+  const words = say.replace(/[¿?¡!.,;:"«»]/g, "").split(/\s+/).filter(Boolean);
+  const head = (n: number, max: number) => clip(words.slice(0, n).join(" ") || "Mira esto", max);
+  switch (type) {
+    case "hook":
+      return { type, title: head(6, 40) };
+    case "impact":
+      return { type, line1: head(2, 24).toUpperCase(), line2: clip(words.slice(2, 4).join(" "), 24).toUpperCase() || undefined };
+    case "number":
+      return { type, value: Number(/\d+([.,]\d+)?/.exec(say)?.[0]?.replace(",", ".") ?? 3), label: head(5, 40) };
+    case "checklist":
+      return { type, title: head(4, 40), items: [head(3, 32), clip(words.slice(3, 6).join(" ") || "Paso 2", 32)] };
+    case "chat":
+      return { type, header: "Mensaje nuevo", message: clip(say, 90) };
+    case "progress":
+      return { type, label: head(5, 40) };
+    case "choice":
+      return { type, question: clip(say, 50), no: "No", yes: "¡Sí!" };
+    case "timeline":
+      return { type, items: [{ time: "Antes", label: head(3, 30) }, { time: "Ahora", label: clip(words.slice(3, 6).join(" ") || "Después", 30) }] };
+    case "quote":
+      return { type, text: clip(say, 120) };
+  }
+}
+
+/** Reparte el guion en escenas (máx. 8): portada, frases con impacto o dato, y pregunta final. */
+export function storyboardFromScript(title: string, script: string, tone: Tone): Storyboard {
+  const sentences = script
+    .replace(/\s+/g, " ")
+    .split(/(?<=[.!?…])\s+/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+  const merged: string[] = [];
+  for (const s of sentences) {
+    const last = merged[merged.length - 1];
+    if (last && (last.length < 40 || merged.length >= 8) && last.length + s.length < 280) merged[merged.length - 1] = `${last} ${s}`;
+    else merged.push(s);
+  }
+  const says = (merged.length ? merged : [title]).slice(0, 8).map((s) => clip(s, 300));
+  const middle: TemplateType[] = ["impact", "quote", "checklist", "impact", "quote", "progress"];
+  const scenes = says.map((say, i): MotionScene => {
+    const type: TemplateType =
+      i === 0 ? "hook" : i === says.length - 1 && /\?/.test(say) ? "choice" : middle[(i - 1) % middle.length];
+    const template = i === 0 ? { type: "hook" as const, title: clip(title, 40) } : defaultTemplate(type, say);
+    return { say, template, highlight: [] };
+  });
+  if (scenes.length === 1) scenes.push({ say: "¿Qué opinas? Cuéntamelo en comentarios.", template: defaultTemplate("choice", "¿Te gustó?"), highlight: ["comentarios"] });
+  return { tone, voice: TONES[tone].defaultVoice, scenes };
 }

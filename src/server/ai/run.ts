@@ -14,7 +14,7 @@ import {
   type ScriptInput,
   type StoryboardInput,
 } from "./prompts";
-import { AiOutputError, parseAiOutput, type AiOutput, type AiTask } from "./schemas";
+import { AiOutputError, parseAiOutput, responseSchemaFor, type AiOutput, type AiTask } from "./schemas";
 
 type Inputs = { ideas: IdeasInput; script: ScriptInput; copy: CopyInput; scenes: ScenesInput; storyboard: StoryboardInput };
 
@@ -44,7 +44,7 @@ export async function runAiTask<T extends AiTask>(
   // Sobrecarga de buildPrompt según la tarea.
   const prompt = (buildPrompt as (t: AiTask, i: Inputs[AiTask]) => ReturnType<typeof buildPrompt>)(task, input);
   try {
-    const result = await provider.generateJson(prompt, { task });
+    const result = await provider.generateJson(prompt, { task, schema: responseSchemaFor(task) });
     const data = parseAiOutput(task, result.text);
     await supabase.rpc("finish_ai_call", {
       p_id: callId,

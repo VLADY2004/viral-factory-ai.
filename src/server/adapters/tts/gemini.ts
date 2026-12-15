@@ -8,12 +8,23 @@ import { TtsError, type TtsProvider, type TtsRequest, type TtsResult } from "./t
 export const DEFAULT_GEMINI_TTS_MODEL = "gemini-2.5-flash-preview-tts";
 
 type Part = { inlineData?: { mimeType?: string; data?: string } };
+type Detail = { "@type"?: string; retryDelay?: string; violations?: { quotaId?: string }[] };
 type Body = {
   candidates?: { content?: { parts?: Part[] }; finishReason?: string }[];
   promptFeedback?: { blockReason?: string };
   modelVersion?: string;
-  error?: { status?: string; message?: string };
+  error?: { status?: string; message?: string; details?: Detail[] };
 };
+
+/** Si el límite superado es «por minuto», cuántos segundos hay que esperar (null si es diario o no se sabe). */
+export function perMinuteRetrySeconds(body: Body | null): number | null {
+  const details = body?.error?.details ?? [];
+  const perDay = details.some((d) => d.violations?.some((v) => /PerDay/i.test(v.quotaId ?? "")));
+  if (perDay) return null;
+  const delay = details.find((d) => d.retryDelay)?.retryDelay;
+  const secs = delay ? Number.parseFloat(delay) : NaN;
+  return Number.isFinite(secs) && secs <= 30 ? Math.ceil(secs) : null;
+}
 
 /** «audio/L16;codec=pcm;rate=24000» → 24000. */
 export function parsePcmRate(mime: string | undefined): number | null {
@@ -23,7 +34,7 @@ export function parsePcmRate(mime: string | undefined): number | null {
 }
 
 export function ttsPromptText(req: Pick<TtsRequest, "style" | "text">): string {
-  return `Lee el siguiente texto en español como ${req.style}. Haz una pausa breve entre líneas.\n\n${req.text}`;
+  return `Lee el siguiente texto como ${req.style}.\n\n${req.text}`;
 }
 
 export class GeminiTtsProvider implements TtsProvider {
@@ -45,8 +56,9 @@ export class GeminiTtsProvider implements TtsProvider {
       try {
         return await this.once(req);
       } catch (e) {
-        if (!(e instanceof TtsError) || e.code !== "empty") throw e;
+        if (!(e instanceof TtsError) || (e.code !== "empty" && e.code !== "busy")) throw e;
         last = e;
+        if (e.code === "busy") await new Promise((r) => setTimeout(r, (e.retryAfterS ?? 2) * 1000));
       }
     }
     throw last ?? new TtsError("Gemini no devolvió audio.", "empty");
@@ -75,10 +87,15 @@ export class GeminiTtsProvider implements TtsProvider {
     const body = (await res.json().catch(() => null)) as Body | null;
     if (!res.ok) {
       const status = body?.error?.status ?? "";
-      if (res.status === 429 || status === "RESOURCE_EXHAUSTED")
+      if (res.status === 429 || status === "RESOURCE_EXHAUSTED") {
+        const wait = perMinuteRetrySeconds(body);
+        if (wait !== null) throw new TtsError(`Voz de Gemini: demasiadas peticiones seguidas. Espera ${wait} s.`, "busy", wait);
         throw new TtsError("Voz de Gemini: se alcanzó el límite gratuito de hoy. Usa la voz gratuita del móvil o inténtalo mañana.", "quota");
+      }
       if ((res.status === 400 && /API key/i.test(body?.error?.message ?? "")) || res.status === 401 || res.status === 403)
         throw new TtsError("La clave de Gemini no es válida o no tiene permiso para la voz.", "invalid_key");
+      if (res.status === 503 || status === "UNAVAILABLE")
+        throw new TtsError("La voz de Gemini está saturada en este momento. Prueba en un minuto o usa la voz gratuita del móvil.", "busy");
       if (res.status === 404)
         throw new TtsError(`El modelo de voz «${this.model}» no existe. Cambia GEMINI_TTS_MODEL.`, "bad_model");
       throw new TtsError(`La voz de Gemini respondió con un error (${res.status}).`, "unknown");

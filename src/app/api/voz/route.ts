@@ -8,7 +8,7 @@ import { createClient } from "@/lib/supabase/server";
 import { VOICE_PRESETS, voicePresetSchema } from "@/lib/media/motion-recipe";
 import { getTtsProvider, TtsError } from "@/server/adapters/tts";
 
-export const maxDuration = 90;
+export const maxDuration = 120;
 
 const MAX_TTS_CHARS = 1400;
 

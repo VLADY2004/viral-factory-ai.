@@ -7,6 +7,8 @@ import { LlmError, type LlmProvider, type LlmResult } from "./types";
 
 /** Alias de Google que apunta siempre al modelo Flash estable más reciente (se puede cambiar con GEMINI_MODEL). */
 export const DEFAULT_GEMINI_MODEL = "gemini-flash-latest";
+/** Modelo de reserva cuando el principal está saturado (503): más ligero y con más disponibilidad. */
+export const FALLBACK_GEMINI_MODEL = "gemini-flash-lite-latest";
 
 type GeminiResponse = {
   candidates?: { content?: { parts?: { text?: string; thought?: boolean }[] }; finishReason?: string }[];
@@ -28,9 +30,26 @@ export class GeminiProvider implements LlmProvider {
     if (!/^[a-z0-9][a-z0-9.\-]{1,80}$/i.test(model)) throw new LlmError("GEMINI_MODEL no es válido.", "bad_model");
   }
 
-  async generateJson(prompt: Prompt): Promise<LlmResult> {
+  async generateJson(prompt: Prompt, opts: { schema?: object } = {}): Promise<LlmResult> {
     if (!this.apiKey) throw new LlmError("Falta GEMINI_API_KEY.", "not_configured");
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/${this.model}:generateContent`;
+    const models = this.model === FALLBACK_GEMINI_MODEL ? [this.model] : [this.model, FALLBACK_GEMINI_MODEL];
+    let lastError: LlmError | null = null;
+    for (const model of models) {
+      try {
+        return await this.call(model, prompt, opts.schema);
+      } catch (e) {
+        if (!(e instanceof LlmError)) throw e;
+        // Esquema rechazado por Gemini: se repite sin salida estructurada (Zod sigue validando).
+        if (e.kind === "schema" && opts.schema) return this.call(model, prompt, undefined);
+        if (e.kind !== "busy") throw e;
+        lastError = e;
+      }
+    }
+    throw lastError ?? new LlmError("Gemini no está disponible.", "busy");
+  }
+
+  private async call(model: string, prompt: Prompt, schema: object | undefined): Promise<LlmResult> {
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
     let res: Response;
     try {
       res = await this.fetchImpl(url, {
@@ -39,12 +58,20 @@ export class GeminiProvider implements LlmProvider {
         body: JSON.stringify({
           systemInstruction: { parts: [{ text: prompt.system }] },
           contents: [{ role: "user", parts: [{ text: prompt.user }] }],
-          generationConfig: { responseMimeType: "application/json", temperature: 0.9, maxOutputTokens: 8192 },
+          generationConfig: {
+            responseMimeType: "application/json",
+            ...(schema ? { responseJsonSchema: schema } : {}),
+            temperature: 0.9,
+            maxOutputTokens: 8192,
+          },
         }),
         signal: AbortSignal.timeout(60_000),
         cache: "no-store",
       });
-    } catch {
+    } catch (e) {
+      // Si tarda demasiado suele ser saturación: se prueba el modelo de reserva.
+      if (e instanceof Error && e.name === "TimeoutError")
+        throw new LlmError("Gemini tarda demasiado en responder. Prueba en un minuto o usa el modo manual.", "busy");
       throw new LlmError("No se pudo conectar con Gemini. Inténtalo de nuevo.", "network");
     }
 
@@ -58,7 +85,11 @@ export class GeminiProvider implements LlmProvider {
       if (res.status === 403)
         throw new LlmError("La clave de Gemini no tiene permiso para este modelo.", "invalid_key");
       if (res.status === 404)
-        throw new LlmError(`El modelo «${this.model}» no existe o ya no está disponible. Cambia GEMINI_MODEL.`, "bad_model");
+        throw new LlmError(`El modelo «${model}» no existe o ya no está disponible. Cambia GEMINI_MODEL.`, "bad_model");
+      if (res.status === 503 || status === "UNAVAILABLE")
+        throw new LlmError("Gemini está saturado en este momento (le pasa a todo el mundo). Prueba en un minuto o usa el modo manual.", "busy");
+      if (res.status === 400 && schema && /schema/i.test(body?.error?.message ?? ""))
+        throw new LlmError("Gemini no admite el esquema de respuesta.", "schema");
       throw new LlmError(`Gemini respondió con un error (${res.status}).`, "unknown");
     }
 
@@ -79,7 +110,7 @@ export class GeminiProvider implements LlmProvider {
       text,
       tokensIn: u.promptTokenCount ?? 0,
       tokensOut: (u.candidatesTokenCount ?? 0) + (u.thoughtsTokenCount ?? 0),
-      model: body?.modelVersion ?? this.model,
+      model: body?.modelVersion ?? model,
     };
   }
 }

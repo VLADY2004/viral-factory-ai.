@@ -23,7 +23,8 @@ export interface TtsProvider {
 export class TtsError extends Error {
   constructor(
     message: string,
-    readonly code: "not_configured" | "quota" | "invalid_key" | "bad_model" | "blocked" | "empty" | "network" | "unknown",
+    readonly code: "not_configured" | "quota" | "invalid_key" | "bad_model" | "blocked" | "empty" | "busy" | "network" | "unknown",
+    readonly retryAfterS?: number,
   ) {
     super(message);
     this.name = "TtsError";

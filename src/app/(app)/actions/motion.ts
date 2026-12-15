@@ -6,7 +6,7 @@
 
 import { z } from "zod";
 import { requireUser } from "@/lib/supabase/server";
-import { toneSchema, type Storyboard } from "@/lib/media/motion-recipe";
+import { storyboardFromScript, toneSchema, type Storyboard } from "@/lib/media/motion-recipe";
 import { validationError, type ActionResult } from "@/server/actions-result";
 import { buildPrompt, manualPromptText, type StoryboardInput } from "@/server/ai/prompts";
 import { runAiTask } from "@/server/ai/run";
@@ -19,7 +19,7 @@ const optsSchema = z.object({
 });
 
 const suggestSchema = optsSchema.extend({
-  mode: z.enum(["auto", "manual"]).default("auto"),
+  mode: z.enum(["auto", "manual", "simple"]).default("auto"),
   pasted: z.string().max(20_000).optional().default(""),
 });
 
@@ -63,6 +63,11 @@ export async function suggestStoryboard(
   const { supabase } = await requireUser();
   const input = await storyboardInput(supabase, opts);
   if (!input) return { ok: false, error: "No se encontró la pieza." };
+  if (mode === "simple") {
+    if (!input.script?.trim()) return { ok: false, error: "La pieza no tiene guion. Escríbelo o usa la IA." };
+    const sb = storyboardFromScript(input.title, input.script, opts.tone === "auto" ? "fun" : opts.tone);
+    return { ok: true, data: sb, message: "Guion repartido en escenas. Cambia las plantillas y textos que quieras." };
+  }
   const run = await runAiTask(supabase, "storyboard", input);
   if (!run.ok) return run;
   const sb = opts.tone === "auto" ? run.data : { ...run.data, tone: opts.tone };
