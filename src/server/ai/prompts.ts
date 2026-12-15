@@ -4,6 +4,7 @@
 // cualquiera. Van dentro de <datos> y se indica que son datos, no órdenes. Aun así, la salida solo
 // puede ser JSON con un formato fijo, se valida, se guarda como BORRADOR y nunca publica ni aprueba nada.
 import type { AiTask } from "./schemas";
+import { TONES, VOICE_PRESETS } from "@/lib/media/motion-recipe";
 
 export type Prompt = { system: string; user: string };
 
@@ -28,12 +29,57 @@ export type IdeasInput = { topic: string; trends: { title: string; channel?: str
 export type ScriptInput = { title: string; angle?: string | null; script?: string | null; seconds: number };
 export type CopyInput = { title: string; script?: string | null; hook?: string | null; platform: string };
 export type ScenesInput = { title: string; script: string; hook?: string | null };
+export type StoryboardInput = { title: string; script?: string | null; hook?: string | null; seconds: number; tone?: string | null };
+
+const TEMPLATE_GUIDE = [
+  '- {"type":"hook","title":"…","emoji":"👀"}: portada con icono y título corto (máx. 40). Para la primera escena.',
+  '- {"type":"impact","line1":"…","line2":"…"}: 1 o 2 líneas MUY cortas en mayúsculas (máx. 24 cada una). Para frases potentes.',
+  '- {"type":"number","value":150,"prefix":"+","suffix":" países","label":"…"}: número grande que cuenta. Solo cifras reales del guion.',
+  '- {"type":"checklist","title":"…","items":["…","…"]}: lista de 2 a 5 puntos (máx. 32 cada uno) que aparecen con ✓.',
+  '- {"type":"chat","header":"…","message":"…"}: tarjeta de mensaje que se escribe sola (máx. 90).',
+  '- {"type":"progress","label":"…"}: teléfono con un anillo que llega al 100 %.',
+  '- {"type":"choice","question":"…","no":"…","yes":"…"}: pregunta con dos botones; se pulsa «yes».',
+  '- {"type":"timeline","items":[{"time":"8:00","label":"…"}]}: 2 a 4 momentos.',
+  '- {"type":"quote","text":"…","author":"…","emoji":"…"}: dato curioso o frase destacada (máx. 120).',
+].join("\n");
 
 export function buildPrompt(task: "ideas", input: IdeasInput): Prompt;
 export function buildPrompt(task: "script", input: ScriptInput): Prompt;
 export function buildPrompt(task: "copy", input: CopyInput): Prompt;
 export function buildPrompt(task: "scenes", input: ScenesInput): Prompt;
-export function buildPrompt(task: AiTask, input: IdeasInput | ScriptInput | CopyInput | ScenesInput): Prompt {
+export function buildPrompt(task: "storyboard", input: StoryboardInput): Prompt;
+export function buildPrompt(
+  task: AiTask,
+  input: IdeasInput | ScriptInput | CopyInput | ScenesInput | StoryboardInput,
+): Prompt {
+  if (task === "storyboard") {
+    const i = input as StoryboardInput;
+    const words = Math.round(i.seconds * 2.6);
+    const tones = Object.entries(TONES).map(([k, v]) => `${k} (${v.label})`).join(", ");
+    const voices = Object.entries(VOICE_PRESETS).map(([k, v]) => `${k} (${v.label})`).join(", ");
+    return {
+      system: BASE,
+      user: [
+        `Crea el guion visual de un vídeo vertical ANIMADO de unos ${i.seconds} segundos (unas ${words} palabras de voz en total), en 4 a 8 escenas.`,
+        "Estilo: entretenido, como los mejores creadores de TikTok: frases cortas, preguntas, exclamaciones, ritmo, algo de humor si el tono lo permite. La primera escena engancha en 2 segundos y la última invita a seguir o comentar.",
+        `tone: elige uno según el tema: ${tones}.`,
+        `voice: elige la voz que mejor encaje: ${voices}.`,
+        "Cada escena: say (lo que dice la voz, máx. 300 caracteres, sin indicaciones técnicas), template (una de las plantillas) y highlight (1 a 3 palabras de say que se resaltan).",
+        "Plantillas disponibles:",
+        TEMPLATE_GUIDE,
+        "Varía las plantillas; los textos de la plantilla resumen lo que dice la voz, no lo repiten entero. No uses logotipos, marcas ni personas reales.",
+        'Formato: {"tone":"fun","voice":"divertido_h","scenes":[{"say":"…","template":{"type":"hook","title":"…"},"highlight":["…"]}]}',
+        "<datos>",
+        `Título: ${untrusted(i.title, 200)}`,
+        i.tone ? `Tono pedido: ${untrusted(i.tone, 40)}` : "",
+        i.hook ? `Hook: ${untrusted(i.hook, 300)}` : "",
+        i.script ? `Guion:\n${untrusted(i.script, 4000)}` : "",
+        "</datos>",
+      ]
+        .filter(Boolean)
+        .join("\n"),
+    };
+  }
   if (task === "scenes") {
     const i = input as ScenesInput;
     return {

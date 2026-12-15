@@ -1,6 +1,7 @@
 // Formato EXACTO que debe devolver la IA (Gemini o el modo manual).
 // Todo se valida con Zod antes de guardarse: si la respuesta no encaja, se descarta.
 import { z } from "zod";
+import { storyboardSchema } from "@/lib/media/motion-recipe";
 
 const text = (max: number) => z.string().trim().min(1).max(max);
 
@@ -43,6 +44,7 @@ export const AI_TASKS = {
   script: { schema: scriptOutputSchema, label: "Guion y hooks" },
   copy: { schema: copyOutputSchema, label: "Título, descripción y hashtags" },
   scenes: { schema: scenesOutputSchema, label: "Escenas para el vídeo automático" },
+  storyboard: { schema: storyboardSchema, label: "Guion visual del vídeo animado" },
 } as const;
 export type AiTask = keyof typeof AI_TASKS;
 export type AiOutput<T extends AiTask> = z.infer<(typeof AI_TASKS)[T]["schema"]>;
