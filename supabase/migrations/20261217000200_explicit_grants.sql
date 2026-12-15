@@ -52,6 +52,8 @@ grant select, insert, update, delete on public.trends to service_role;
 -- Endurecimiento: los roles de la API no necesitan vaciar tablas, crear triggers ni referencias.
 revoke truncate, trigger, references on all tables in schema public from anon, authenticated;
 revoke all on all tables in schema public from anon;
+revoke insert, delete on public.profiles from authenticated;  -- el perfil lo crea un trigger del sistema
+revoke update on all sequences in schema public from anon, authenticated, service_role;
 
 -- A partir de ahora, también en local, las tablas nuevas NO reciben permisos automáticos: cada
 -- migración debe concederlos explícitamente (así local y nube se comportan igual).
