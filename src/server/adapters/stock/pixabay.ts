@@ -1,8 +1,8 @@
 // Vídeos de archivo de Pixabay (licencia de contenido de Pixabay: uso gratuito, también comercial,
 // sin atribución obligatoria). https://pixabay.com/api/docs/
 // - La clave va en la URL porque Pixabay no admite otra forma; la petición la hace solo el servidor.
-// - Pixabay no permite descargar sus archivos desde otra web (no envía CORS): el navegador los pide a
-//   /api/stock/file/… de nuestra propia app, que los reenvía desde cdn.pixabay.com sin cookies del usuario.
+// - Los archivos los descarga el navegador directamente de cdn.pixabay.com (permite CORS) al dispositivo,
+//   solo para el montaje: no se enlazan en ninguna web (Pixabay no permite el hotlinking permanente).
 import { AUTO_OUTPUT } from "@/lib/media/auto-recipe";
 import { StockError, type StockClip, type StockProvider } from "./types";
 
@@ -19,35 +19,37 @@ type Hit = {
   videos?: Partial<Record<"large" | "medium" | "small" | "tiny", Rendition>>;
 };
 
-/** Convierte una URL de cdn.pixabay.com en la ruta equivalente de nuestro proxy. Rechaza cualquier otro host. */
-export function toProxyPath(url: string | undefined): string | null {
+/** Acepta solo URLs https de cdn.pixabay.com terminadas en .mp4; cualquier otra cosa se descarta. */
+export function safeCdnUrl(url: string | undefined): string | null {
   if (!url) return null;
   try {
     const u = new URL(url);
-    if (u.protocol !== "https:" || u.hostname !== "cdn.pixabay.com" || u.pathname.includes("..")) return null;
-    return `/api/stock/file${u.pathname}`;
+    if (u.protocol !== "https:" || u.hostname !== "cdn.pixabay.com" || u.username || u.port) return null;
+    if (!/^\/[A-Za-z0-9/_.-]+\.mp4$/.test(u.pathname) || u.pathname.includes("..")) return null;
+    return `https://cdn.pixabay.com${u.pathname}`;
   } catch {
     return null;
   }
 }
 
 /**
- * Elige la versión más ligera que, recortada a 9:16, no pierda nitidez (ampliación ≤ 1,2);
- * si ninguna llega, la de mayor resolución. Descarta archivos de más de 60 MB.
+ * Elige la versión más ligera que, recortada a 9:16 (720×1280), se amplíe como mucho ×1,8
+ * (un 720p horizontal ya vale); si ninguna llega, la de mayor resolución. Descarta archivos de más de 60 MB.
+ * Así cada escena descarga unos 5–20 MB en lugar de 40–70 MB.
  */
-export function pickRendition(videos: Hit["videos"]): Required<Pick<Rendition, "url" | "width" | "height">> & Rendition | null {
+export function pickRendition(videos: Hit["videos"]): (Rendition & { url: string; width: number; height: number }) | null {
   const all = (["tiny", "small", "medium", "large"] as const)
     .map((k) => videos?.[k])
     .filter((r): r is Rendition & { url: string; width: number; height: number } => !!r?.url && !!r.width && !!r.height)
     .filter((r) => !r.size || r.size <= MAX_FILE_BYTES);
   if (!all.length) return null;
   const scale = (r: { width: number; height: number }) => Math.max(AUTO_OUTPUT.width / r.width, AUTO_OUTPUT.height / r.height);
-  return all.find((r) => scale(r) <= 1.2) ?? all[all.length - 1];
+  return all.find((r) => scale(r) <= 1.8) ?? all[all.length - 1];
 }
 
 export function mapPixabayHit(hit: Hit): StockClip | null {
   const r = pickRendition(hit.videos);
-  const fileUrl = toProxyPath(r?.url);
+  const fileUrl = safeCdnUrl(r?.url);
   if (!hit.id || !r || !fileUrl || !hit.duration) return null;
   const thumb = hit.videos?.small?.thumbnail ?? hit.videos?.tiny?.thumbnail ?? hit.videos?.medium?.thumbnail;
   return {

@@ -2,7 +2,7 @@ import type { StockClipRef } from "@/lib/media/auto-recipe";
 
 /** Un vídeo de archivo con licencia libre, listo para descargarlo en el dispositivo. */
 export type StockClip = StockClipRef & {
-  /** Ruta en NUESTRA app (mismo origen) desde la que el navegador descarga el archivo. */
+  /** De dónde descarga el navegador el archivo: cdn.pixabay.com (validado) o la ruta de pruebas. */
   fileUrl: string;
   thumbnailUrl: string | null;
   sizeBytes: number | null;

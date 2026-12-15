@@ -54,16 +54,3 @@ test("guion → escenas → vídeos de archivo → voz → montaje → versión 
   const srt = await page.request.get(srtHref!);
   expect(await srt.text()).toMatch(/^1\n00:00:00,000 --> /);
 });
-
-test("sin sesión no se pueden descargar vídeos a través de la app", async ({ request }) => {
-  const res = await request.get("/api/stock/file/video/2020/01/01/1-1_tiny.mp4", { maxRedirects: 0 });
-  expect([307, 401]).toContain(res.status());
-});
-
-test("el reenvío de Pixabay rechaza rutas raras", async ({ page }) => {
-  await login(page);
-  for (const bad of ["/api/stock/file/..%2F..%2Fetc%2Fpasswd", "/api/stock/file/video/a.txt"]) {
-    const res = await page.request.get(bad);
-    expect([400, 404]).toContain(res.status());
-  }
-});

@@ -10,7 +10,7 @@ import {
 } from "@/lib/media/auto-recipe";
 import { DEFAULT_SUBTITLE_STYLE } from "@/lib/media/edit-recipe";
 import { speakableText } from "@/lib/media/tts";
-import { mapPixabayHit, pickRendition, PixabayProvider, toProxyPath } from "@/server/adapters/stock/pixabay";
+import { mapPixabayHit, pickRendition, PixabayProvider, safeCdnUrl } from "@/server/adapters/stock/pixabay";
 import { StockError } from "@/server/adapters/stock/types";
 import { parseAiOutput } from "@/server/ai/schemas";
 
@@ -102,21 +102,23 @@ describe("adaptador de Pixabay", () => {
     },
   };
 
-  it("solo reescribe URLs de cdn.pixabay.com hacia el reenvío propio", () => {
-    expect(toProxyPath("https://cdn.pixabay.com/video/a/b.mp4")).toBe("/api/stock/file/video/a/b.mp4");
-    expect(toProxyPath("https://evil.example/video/a.mp4")).toBeNull();
-    expect(toProxyPath("http://cdn.pixabay.com/video/a.mp4")).toBeNull();
+  it("solo acepta archivos .mp4 de https://cdn.pixabay.com", () => {
+    expect(safeCdnUrl("https://cdn.pixabay.com/video/a/b-1_tiny.mp4?x=1")).toBe("https://cdn.pixabay.com/video/a/b-1_tiny.mp4");
+    expect(safeCdnUrl("https://evil.example/video/a.mp4")).toBeNull();
+    expect(safeCdnUrl("http://cdn.pixabay.com/video/a.mp4")).toBeNull();
+    expect(safeCdnUrl("https://cdn.pixabay.com:8443/video/a.mp4")).toBeNull();
+    expect(safeCdnUrl("https://cdn.pixabay.com/video/a.html")).toBeNull();
   });
 
-  it("elige la versión más ligera que no pierde nitidez al recortar a 9:16 y descarta > 60 MB", () => {
-    // 1280×720 → recorte a 720×1280 necesita ampliar ×1.78; 2560×1440 basta (×0.89).
-    expect(pickRendition(hit.videos)?.width).toBe(2560);
+  it("elige la versión más ligera que sirve para 9:16 y descarta > 60 MB", () => {
+    // 960×540 necesitaría ampliar ×2,37 (demasiado); 1280×720, ×1,78 (vale).
+    expect(pickRendition(hit.videos)?.width).toBe(1280);
     expect(pickRendition({ large: hit.videos.large })).toBeNull();
   });
 
   it("convierte un resultado en un clip con miniatura y créditos", () => {
     const c = mapPixabayHit(hit)!;
-    expect(c).toMatchObject({ provider: "pixabay", id: "123", author: "autor", durationS: 12, fileUrl: "/api/stock/file/video/2020/01/01/123-medium.mp4" });
+    expect(c).toMatchObject({ provider: "pixabay", id: "123", author: "autor", durationS: 12, fileUrl: "https://cdn.pixabay.com/video/2020/01/01/123-small.mp4" });
     expect(c.thumbnailUrl).toMatch(/^https:\/\/cdn\.pixabay\.com\//);
   });
 

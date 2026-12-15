@@ -53,7 +53,12 @@ function fakeVoice(texts: string[]) {
 }
 
 async function downloadClip(url: string, signal: AbortSignal): Promise<Blob> {
-  const res = await fetch(url, { signal, credentials: "same-origin" });
+  const target = new URL(url, window.location.origin);
+  if (target.origin !== window.location.origin && target.origin !== "https://cdn.pixabay.com") {
+    throw new Error("Origen de vídeo no permitido.");
+  }
+  // Sin cookies ni referer: a Pixabay solo le llega la petición del archivo.
+  const res = await fetch(url, { signal, credentials: "same-origin", referrerPolicy: "no-referrer" });
   if (!res.ok) throw new Error(`No se pudo descargar un vídeo de archivo (${res.status}).`);
   return res.blob();
 }
