@@ -19,6 +19,8 @@ import {
 } from "@/server/domain/workflow";
 import { changeContentStatus, updateContentDetails } from "../../actions/content";
 import { cancelTarget, resetFailedTarget } from "../../actions/publishing";
+import { aiAutoAvailable } from "@/server/ai/mode";
+import { AiScript } from "./ai-script";
 import { TargetForm } from "./target-form";
 import { VideoUpload } from "./video-upload";
 
@@ -29,6 +31,7 @@ const EDITABLE_TARGET = new Set(["draft", "awaiting_approval", "approved"]);
 export default async function ContenidoPage({ params, searchParams }: PageProps<"/biblioteca/[id]">) {
   const { id } = await params;
   const { supabase, user } = await requireUser();
+  const aiAuto = await aiAutoAvailable(supabase, user.id);
 
   const { data: item } = await supabase.from("content_items").select("*").eq("id", id).maybeSingle();
   if (!item) notFound();
@@ -160,6 +163,9 @@ export default async function ContenidoPage({ params, searchParams }: PageProps<
 
         <Card>
           <CardTitle className="mb-4">Guion y hooks</CardTitle>
+          <div className="mb-4">
+            <AiScript itemId={item.id} autoAvailable={aiAuto} />
+          </div>
           <ActionForm action={updateContentDetails} className="space-y-4">
             <input type="hidden" name="id" value={item.id} />
             <div>
@@ -222,6 +228,7 @@ export default async function ContenidoPage({ params, searchParams }: PageProps<
                     {t.last_error ? <Notice tone="danger">{t.last_error}</Notice> : null}
                     {EDITABLE_TARGET.has(t.status) ? (
                       <TargetForm
+                        aiAutoAvailable={aiAuto}
                         contentItemId={item.id}
                         versions={qcPassed}
                         accounts={accounts ?? []}
@@ -256,7 +263,7 @@ export default async function ContenidoPage({ params, searchParams }: PageProps<
         ) : null}
 
         <h3 className="mb-3 text-sm font-semibold text-muted">Nuevo destino</h3>
-        <TargetForm contentItemId={item.id} versions={qcPassed} accounts={accounts ?? []} />
+        <TargetForm aiAutoAvailable={aiAuto} contentItemId={item.id} versions={qcPassed} accounts={accounts ?? []} />
       </Card>
     </div>
   );

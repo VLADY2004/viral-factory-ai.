@@ -2,12 +2,14 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { CheckCircle2, Home, LayoutGrid, ListTodo, Send, Settings, Library, History } from "lucide-react";
+import { CheckCircle2, Home, LayoutGrid, Lightbulb, ListTodo, Send, Settings, Library, History, TrendingUp } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export const NAV_ITEMS = [
   { href: "/inicio", label: "Inicio", icon: Home, mobile: true },
   { href: "/biblioteca", label: "Biblioteca", icon: Library, mobile: true },
+  { href: "/tendencias", label: "Tendencias", icon: TrendingUp, mobile: false },
+  { href: "/ideas", label: "Ideas", icon: Lightbulb, mobile: false },
   { href: "/aprobaciones", label: "Aprobar", icon: CheckCircle2, mobile: true },
   { href: "/publicaciones", label: "Publicar", icon: Send, mobile: true },
   { href: "/cola", label: "Cola", icon: ListTodo, mobile: false },
@@ -18,7 +20,7 @@ export const NAV_ITEMS = [
 
 function isActive(pathname: string, href: string) {
   if (href === "/mas") {
-    return ["/mas", "/cola", "/actividad", "/configuracion"].some((p) => pathname.startsWith(p));
+    return ["/mas", "/tendencias", "/ideas", "/cola", "/actividad", "/configuracion"].some((p) => pathname.startsWith(p));
   }
   return pathname === href || pathname.startsWith(`${href}/`);
 }

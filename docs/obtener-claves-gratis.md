@@ -1,6 +1,6 @@
 # Cómo obtener las claves gratuitas
 
-Para usar el MVP **no hace falta ninguna clave**: todo funciona en local con datos y cuentas simuladas. Estas claves solo se necesitarán en las fases indicadas. Guárdalas siempre en `.env.local` (o en las variables de entorno del hosting), **nunca en el código ni en GitHub**.
+Para probar la app en local **no hace falta ninguna clave**. En la app desplegada, guarda cada clave en **Vercel → tu proyecto → Settings → Environment Variables**, con el tipo **Secret** (no en las variables compartidas del equipo). En local, en `.env.local`. **Nunca en el código, en GitHub ni en un chat.**
 
 > Los planes gratuitos cambian. Antes de integrar cada servicio se comprobarán sus condiciones vigentes, y no se dará por funcionando nada que no se haya probado.
 
@@ -11,19 +11,21 @@ Para usar el MVP **no hace falta ninguna clave**: todo funciona en local con dat
 3. Aplica las migraciones con `npx supabase link` y `npx supabase db push`. Lo haremos juntos.
 4. En *Authentication*: activa la confirmación de correo, añade la URL de tu app a *Redirect URLs* y desactiva el registro después de crear tu cuenta.
 
-## Gemini (fase 3, IA gratuita para hooks y captions)
+## Gemini (fase 3, IA gratuita para ideas, guiones y textos)
 
-1. Entra en Google AI Studio con tu cuenta de Google.
-2. Crea una API key **sin activar la facturación** del proyecto, para quedarte en el nivel gratuito.
-3. Guárdala como `GEMINI_API_KEY`.
-4. En el nivel gratuito Google puede usar el contenido enviado para mejorar sus productos. Si no te parece bien, la alternativa es Ollama en tu PC.
+1. Abre **aistudio.google.com/apikey** con tu cuenta de Google y acepta las condiciones.
+2. *Create API key* y elige tu proyecto (por ejemplo `viral-factory`). **No actives la facturación** ni aceptes «Upgrade»: el nivel gratuito basta.
+3. Guárdala en Vercel como `GEMINI_API_KEY` (Secret). Cuando Vercel ofrezca «Redeploy» puedes cancelar: se usará en el siguiente despliegue.
+4. En la app: *Configuración → Asistente de IA → Proveedor: Google Gemini*.
+5. Privacidad: en el nivel gratuito Google puede usar lo enviado para mejorar sus productos. La app solo envía temas, títulos y guiones; nunca vídeos ni datos personales. Si prefieres no enviar nada, usa el modo manual.
 
 ## YouTube Data API (fase 3, tendencias)
 
-1. En Google Cloud Console crea un proyecto gratuito.
-2. *APIs y servicios → Biblioteca →* activa **YouTube Data API v3**.
-3. *Credenciales → Crear credenciales → Clave de API*. Restríngela a YouTube Data API v3.
-4. Guárdala como `YOUTUBE_API_KEY`.
+1. En Google Cloud Console **no aceptes la prueba de 300 $** (pide tarjeta). Ve directamente a *console.cloud.google.com/projectcreate* y crea un proyecto.
+2. Activa **YouTube Data API v3** en *console.cloud.google.com/apis/library/youtube.googleapis.com*.
+3. *Credenciales → Crear credenciales → Clave de API*. En «APIs a las que se puede acceder», elige solo **YouTube Data API v3**. El aviso de «cuenta de servicio» es para Gemini/Vertex: aquí no hace falta. En restricciones de aplicación deja «Ninguna» (las direcciones de Vercel cambian).
+4. Guárdala en Vercel como `YOUTUBE_API_KEY` (Secret).
+5. Si alguna vez se expone, en *Credenciales* abre la clave y pulsa **Regenerar clave**; después actualízala en Vercel.
 
 ## YouTube OAuth (fase 4, publicar en tu canal)
 

@@ -20,6 +20,7 @@ export const serverEnv = {
   supabaseSecretKey: () => required("SUPABASE_SECRET_KEY", process.env.SUPABASE_SECRET_KEY),
   cronSecret: () => process.env.CRON_SECRET ?? "",
   geminiApiKey: () => process.env.GEMINI_API_KEY ?? "",
+  geminiModel: () => process.env.GEMINI_MODEL ?? "",
   youtubeApiKey: () => process.env.YOUTUBE_API_KEY ?? "",
   youtubeOAuthClientId: () => process.env.YOUTUBE_OAUTH_CLIENT_ID ?? "",
   youtubeOAuthClientSecret: () => process.env.YOUTUBE_OAUTH_CLIENT_SECRET ?? "",

@@ -68,7 +68,7 @@ test("editar un destino aprobado invalida la aprobación", async ({ page }) => {
   await page.goto("/biblioteca");
   await page.getByRole("link", { name: /Receta rápida de 5 minutos/ }).click();
   const target = page.locator("li", { hasText: "Prueba de invalidación" });
-  await target.locator("summary").click();
+  await target.locator("summary").first().click();
   await expect(target.getByText("la aprobación se invalidará")).toBeVisible();
   await target.getByLabel("Descripción / caption").fill("Texto cambiado tras aprobar");
   await target.getByRole("button", { name: "Guardar borrador" }).click();
