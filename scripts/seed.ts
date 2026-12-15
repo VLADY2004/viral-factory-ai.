@@ -236,6 +236,13 @@ async function main() {
   // 4d. Solo idea
   await createItem("Mi rutina de mañana en 30 segundos", "", []);
 
+  // 4e. Guion listo para el vídeo automático (sin grabar)
+  await createItem(
+    "3 datos curiosos del océano",
+    "¿Sabías que no conocemos ni el 20 % del fondo del mar? Hay más agua dulce bajo el hielo que en todos los ríos. ¡Síguenos para más datos!",
+    ["Esto no te lo enseñaron en el colegio"],
+  );
+
   // 5. Cola
   check(
     await userClient.from("jobs").insert({ type: "demo", idempotency_key: `demo:${uid}` }),

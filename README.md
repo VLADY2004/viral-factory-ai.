@@ -4,7 +4,7 @@ PWA *mobile-first*, en español e instalable en Android, para **editar, revisar,
 
 > **Regla de oro:** nada se publica sin una aprobación humana explícita, ligada a la versión exacta del archivo, el título, la descripción, las etiquetas, la plataforma, la cuenta, la privacidad y la fecha. Si cualquiera de esos datos cambia, la aprobación se invalida sola.
 
-## Estado actual: fases 0 a 3
+## Estado actual: fases 0 a 3 + vídeo automático
 
 | Funciona y está probado | Todavía no (fase prevista) |
 |---|---|
@@ -15,6 +15,7 @@ PWA *mobile-first*, en español e instalable en Android, para **editar, revisar,
 | **Compartir desde la galería de Android** (fase 2) con la app instalada | |
 | **Tendencias reales de YouTube** (fase 3) por país y categoría, sin duplicados, con filtro de cortos | |
 | **Ideas, guion + 5 hooks y título/descripción/hashtags con IA** (fase 3): Gemini gratuito o modo manual | |
+| **Vídeo automático sin grabar**: guion → escenas → vídeos de archivo libres (Pixabay) → voz sintética Piper → montaje 9:16 con subtítulos, todo en el dispositivo | |
 | Límite diario de IA aplicado en la base de datos | |
 | El servidor mide cada vídeo (formato, duración, resolución, códecs) y solo él registra versiones y QC | |
 | Control de calidad automático (9:16, duración, tamaño, resolución, códec, audio) | |
@@ -31,6 +32,15 @@ PWA *mobile-first*, en español e instalable en Android, para **editar, revisar,
 - **Subtítulos:** Whisper (Transformers.js) en un *worker* del navegador. La primera vez descarga el modelo desde Hugging Face (sin cuenta) y queda en la caché del navegador. El motor ONNX lo sirve la propia app (`public/vendor/ort`, copiado de `node_modules` en `predev`/`prebuild`), no un CDN de terceros. Los subtítulos se dibujan con el mismo código en la vista previa y en la exportación.
 - Cada versión editada guarda su **receta** (recorte, encuadre, estilo) y sus subtítulos. Como los subtítulos van incrustados, cualquier corrección produce un archivo distinto y obliga a aprobar de nuevo.
 - **Compartir desde Android:** el `share_target` del manifest envía el vídeo al service worker, que lo guarda solo en IndexedDB (se descarta a la hora) y abre «Clip compartido». Solo funciona con la app **instalada desde HTTPS**, es decir, después de desplegarla.
+
+### Vídeo automático (sin grabar)
+
+- **Flujo:** la pieza necesita un guion. En *Vídeo automático* lo repartes en escenas (por frases, con Gemini o en modo manual), eliges para cada escena un vídeo de archivo, generas, revisas el resultado y lo guardas como versión nueva. Pasa por el control de calidad y la aprobación de siempre.
+- **Vídeos de archivo: [Pixabay](https://pixabay.com/service/license-summary/)** (gratis, uso también comercial, sin atribución obligatoria; la app enlaza al vídeo original igualmente). La búsqueda la hace el servidor con `PIXABAY_API_KEY`. Pixabay no permite que otra web descargue sus archivos (no envía CORS), así que el navegador los pide a `/api/stock/file/…`, que solo acepta usuarios con sesión, solo `cdn.pixabay.com`, solo `.mp4` de hasta 60 MB y no reenvía cookies ni cabeceras. **Todavía no probado con una clave real**: la API responde, pero falta tu clave.
+- **Voz: [Piper](https://github.com/rhasspy/piper)** en el navegador. El texto se convierte en fonemas con espeak-ng compilado a WebAssembly (`@diffusionstudio/piper-wasm`, servido desde `public/vendor/piper`) y la voz se genera con onnxruntime-web en un *worker*. La voz (~63 MB) se descarga una vez de Hugging Face y queda en la Cache API. Solo se ofrecen voces cuya licencia permite uso comercial: `es_MX-claude-high` (Apache-2.0), `es_MX-ald-medium` (Unlicense) y `es_ES-davefx-medium` (CC0). **Probado de verdad**: la voz generada se transcribió con Whisper y se entiende.
+- **Montaje:** cada escena dura lo que su voz más una pausa; el vídeo se recorta a 9:16 (720×1280, 30 fps) con un zoom lento y se repite si es más corto que la voz. Los subtítulos salen del propio texto. Salida MP4 H.264 + AAC, o WebM VP9/VP8 + Opus si el dispositivo no codifica AAC (por ejemplo, Chromium sin códecs propietarios).
+- **No se mezclan vídeos de otros canales** (como los de tendencias): tienen derechos de autor. Las tendencias sirven solo de inspiración.
+- **Contenido sintético:** antes de guardar hay que confirmar que se marcará como «contenido alterado o sintético» al publicar. La receta guarda `voice.synthetic = true` y la versión queda como «Automático · voz sintética».
 
 ### Tendencias e IA (fase 3)
 
@@ -86,9 +96,9 @@ La app está desplegada en Vercel (con tu autorización) y Supabase en la nube; 
 
 ## Pruebas (resultado actual)
 
-- **Base de datos (pgTAP): 72/72.** Cubre aislamiento entre usuarios, huella y su normalización, invalidación al cambiar caption, fecha o archivo, aprobación de un solo uso, bloqueo de duplicados, caducidad, auditoría inmutable, versiones inmutables, modo gratuito, rol lector y rol anónimo. Fase 2: el cliente no puede crear versiones ni informes de QC, registro atómico desde el servidor, versión de origen de la misma pieza, subtítulos privados e inmutables. Fase 3: límite diario de IA atómico, el cliente no puede escribir ni borrar `ai_usage`, el lector no usa IA, tendencias sin duplicados y miniaturas solo del CDN de YouTube.
-- **Unitarias (Vitest): 60/60.** Control de calidad (incluidos códecs y audio), medición del vídeo en el servidor, encuadre 9:16, recorte, subtítulos (normalizar, ajustar al recorte, dividir, SRT/VTT), receta de edición, publicador, seguridad del cron y máquina de estados. Fase 3: prompts (datos delimitados), validación de respuestas de IA, adaptadores de YouTube y Gemini con errores simulados (cuota, 404, bloqueos) y que la clave nunca va en la URL.
-- **E2E (Playwright, Android emulado): 14/14.** Fase 1 más: editor (clip horizontal → 9:16 con subtítulo → versión editada con QC y `.srt`), **transcripción real con Whisper**, compartir desde Android a través del service worker, y que el servidor nunca acepta el vídeo compartido directamente. Fase 3: tendencias → ideas con IA → pieza → guion; modo manual con respuesta errónea y correcta; sugerir título y descripción sin guardar.
+- **Base de datos (pgTAP): 78/78.** Cubre aislamiento entre usuarios, huella y su normalización, invalidación al cambiar caption, fecha o archivo, aprobación de un solo uso, bloqueo de duplicados, caducidad, auditoría inmutable, versiones inmutables, modo gratuito, rol lector y rol anónimo. Fase 2: el cliente no puede crear versiones ni informes de QC, registro atómico desde el servidor, versión de origen de la misma pieza, subtítulos privados e inmutables. Fase 3: límite diario de IA atómico, el cliente no puede escribir ni borrar `ai_usage`, el lector no usa IA, tendencias sin duplicados y miniaturas solo del CDN de YouTube. Vídeo automático: versiones con origen `auto` y subtítulos `tts`, auditados; orígenes desconocidos rechazados.
+- **Unitarias (Vitest): 75/75.** Control de calidad (incluidos códecs y audio), medición del vídeo en el servidor, encuadre 9:16, recorte, subtítulos (normalizar, ajustar al recorte, dividir, SRT/VTT), receta de edición, publicador, seguridad del cron y máquina de estados. Fase 3: prompts (datos delimitados), validación de respuestas de IA, adaptadores de YouTube y Gemini con errores simulados (cuota, 404, bloqueos) y que la clave nunca va en la URL. Vídeo automático: reparto en escenas, línea de tiempo, subtítulos, receta (voz sintética obligatoria, solo voces revisadas) y adaptador de Pixabay (elección de calidad, solo `cdn.pixabay.com`, errores de clave).
+- **E2E (Playwright, Android emulado): 17/17** (con `E2E_WHISPER=1`; sin él, 16 + 1 omitida). Fase 1 más: editor (clip horizontal → 9:16 con subtítulo → versión editada con QC y `.srt`), **transcripción real con Whisper**, compartir desde Android a través del service worker, y que el servidor nunca acepta el vídeo compartido directamente. Fase 3: tendencias → ideas con IA → pieza → guion; modo manual con respuesta errónea y correcta; sugerir título y descripción sin guardar. Vídeo automático: escenas con IA → vídeos de archivo (horizontal recortado a 9:16) → voz → montaje → versión con QC, con audio y `.srt`; el reenvío de Pixabay exige sesión y rechaza rutas raras. Con `E2E_PIPER=1` usa la voz Piper real (descarga ~63 MB).
 
 La CI (`.github/workflows/ci.yml`) ejecuta todo esto en cada push. No despliega nada.
 
@@ -133,3 +143,10 @@ docs/                 arquitectura, seguridad, claves gratuitas y límites
 - [Seguridad: garantías y dónde se aplican](docs/seguridad.md)
 - [Cómo obtener las claves gratuitas](docs/obtener-claves-gratis.md)
 - [Límites de los planes gratuitos](docs/limites-gratuitos.md)
+
+## Licencias de terceros que se distribuyen con la app
+
+- **espeak-ng y piper-phonemize** (fonetizador de la voz, en `public/vendor/piper`, compilado por `@diffusionstudio/piper-wasm`): GPL-3.0. Se sirven sin modificar; código fuente en [espeak-ng/espeak-ng](https://github.com/espeak-ng/espeak-ng), [rhasspy/piper-phonemize](https://github.com/rhasspy/piper-phonemize) y [diffusion-studio/piper-wasm](https://github.com/diffusion-studio/piper-wasm).
+- **onnxruntime-web** (`public/vendor/ort`): MIT.
+- **Voces Piper** (se descargan de Hugging Face en el dispositivo, no se incluyen en el repositorio): `es_MX-claude-high` Apache-2.0, `es_MX-ald-medium` Unlicense, `es_ES-davefx-medium` CC0.
+- **Vídeos de Pixabay**: [licencia de contenido de Pixabay](https://pixabay.com/service/license-summary/). Se descargan bajo demanda, no se incluyen en el repositorio.

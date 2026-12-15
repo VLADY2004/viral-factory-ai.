@@ -16,7 +16,7 @@ test("guion → escenas → vídeos de archivo → voz → montaje → versión 
   test.setTimeout(process.env.E2E_PIPER === "1" ? 420_000 : 180_000);
   await login(page);
   await page.goto("/biblioteca");
-  await page.getByRole("link", { name: /Mito vs realidad: el café/ }).first().click();
+  await page.getByRole("link", { name: /3 datos curiosos del océano/ }).first().click();
   await page.waitForURL(/\/biblioteca\/[0-9a-f-]{36}$/);
   const itemUrl = new URL(page.url()).pathname;
   await page.getByRole("link", { name: "Vídeo automático" }).click();

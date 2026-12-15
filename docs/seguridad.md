@@ -26,6 +26,9 @@
 | Límite diario de IA | `reserve_ai_call()` bloquea la fila de ajustes y cuenta los usos de hoy antes de llamar; el cliente no puede insertar ni borrar en `ai_usage`; el lector no puede usar IA | pgTAP |
 | Claves de Google | Solo en variables de entorno del servidor; se envían en la cabecera `x-goog-api-key`, nunca en la URL (no aparecen en registros) | Vitest |
 | Contenido externo | Miniaturas solo de `i*.ytimg.com` (comprobado en el código y con un `CHECK` en la base de datos); enlaces a YouTube con `rel="noreferrer noopener"` | pgTAP |
+| Vídeos de archivo | La búsqueda la hace el servidor (la clave nunca llega al navegador). Los archivos pasan por `/api/stock/file/…`: solo con sesión, solo `cdn.pixabay.com`, solo `.mp4` con segmentos de ruta simples, sin redirecciones, sin reenviar cookies ni cabeceras del usuario, máximo 60 MB y `content-type` de vídeo | Vitest y E2E |
+| Contenido sintético | La receta del vídeo automático exige `voice.synthetic = true`; no se puede guardar sin confirmar que se marcará como contenido sintético al publicar; la versión queda etiquetada | Vitest y E2E |
+| Licencias | Solo voces Piper con licencia que permite uso comercial (revisadas en su MODEL_CARD). El fonetizador espeak-ng es GPL-3.0 y se distribuye sin modificar, con enlace a su código fuente | revisión |
 | Proveedores simulados | `VFA_FAKE_PROVIDERS=1` solo funciona fuera de Vercel | Vitest |
 | Permisos de la API explícitos | Cada tabla concede de forma explícita lo que necesita cada rol (`20261217000200_explicit_grants.sql`). Los proyectos nuevos de Supabase en la nube no los conceden solos, y la base local se configura igual para que las pruebas lo detecten. `anon` no tiene ningún permiso y nadie puede hacer `TRUNCATE` desde la API | pgTAP |
 | Sin contraseñas sociales | Solo OAuth (fase 4); los tokens se guardarán en Supabase Vault (`token_secret_id`) | (fase 4) |
